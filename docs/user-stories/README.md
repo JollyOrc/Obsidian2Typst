@@ -64,6 +64,7 @@ Update the index table below whenever a story is added or its status changes.
 | [US-043](US-043-prefilled-encounter-rows.md) | Prefilled encounter rows from the `o2t-encounter` block the Vault Compiler writes (release 0.17.0) | Done (0.17.0, 2026-11-25; M34 passed) | #184, #185, #186; control project ES-1 to ES-17; Vault Compiler US-9.6 |
 | [US-044](US-044-filled-statblock-band.md) | A filled name band on the statblock: `bandFill`, `bandColor`; PDF, preview, greyscale (release 0.18.0) | Done (0.18.0, 2026-11-26; M35 passed) | #187, #188, #189, #190; control project NB-1 to NB-8 |
 | [US-045](US-045-note-preset.md) | A note names its preset (`typst-preset`): export, dialog, preview; a menu to set it (release 0.19.0) | Done (0.19.0, 2026-11-26; M36 passed) | #191, #192, #193, #194; control project NS-1 to NS-9; Vault Compiler US-7.5 |
+| [US-046](US-046-contract-samples.md) | Contract samples shared with the Vault Compiler and Game Card Creator; block names from constants | Ready (2026-12-02) | |
 
 ### Backlog
 

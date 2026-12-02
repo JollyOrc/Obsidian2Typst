@@ -292,8 +292,10 @@ and a note whose block sits under `###### Reed Weaving`.
   and the API draw from one function, `detailsModel` (`src/core/details/
   model.ts`); key matching, value matching, the unmapped and not-text checks
   exist only there. The block's language name `o2t-details` is written in
-  one source file (`src/core/markers/details.ts`) besides `main.ts`'s
-  registration line; `src/plugin/main.ts` and the processor's wiring only
+  one source file (`src/core/markers/details.ts`, `DETAILS_BLOCK_LANG`);
+  `main.ts` registers the processor with that constant *(amended
+  2026-12-02 by US-046 AC-4, #198: before, `main.ts`'s registration line
+  wrote the name too)*; `src/plugin/main.ts` and the processor's wiring only
   hand objects over (text-checked); no other `src` file reads a code node
   with an `o2t-` language but the two scans.
 - **AC-17 (documentation):** The contract page `details-block.md`, the

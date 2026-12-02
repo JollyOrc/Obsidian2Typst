@@ -21,7 +21,7 @@ const SRC = sources('src');
 const read = (f: string): string => readFileSync(f, 'utf8');
 
 describe('US-038 AC-16 one place for the language, the model and the scan', () => {
-  it('US-038 AC-16: the language name o2t-details is written in src/core/markers/details.ts and in main.ts only (the registration line)', () => {
+  it('US-038 AC-16: the language name o2t-details is written in src/core/markers/details.ts only (main.ts uses the constant, US-046 AC-4)', () => {
     const files = SRC.filter((f) => read(f).includes('o2t-details'));
     expect(SRC.length).toBeGreaterThan(50);
     // the Typst helper `o2t-details` and the plugin-names registry write the
@@ -34,10 +34,7 @@ describe('US-038 AC-16 one place for the language, the model and the scan', () =
           'src/core/convert/index.ts',
         ].includes(f),
     );
-    expect(language.sort()).toEqual([
-      'src/core/markers/details.ts',
-      'src/plugin/main.ts',
-    ]);
+    expect(language.sort()).toEqual(['src/core/markers/details.ts']);
     expect(read('src/core/markers/details.ts')).toContain(
       "export const DETAILS_BLOCK_LANG = 'o2t-details';",
     );

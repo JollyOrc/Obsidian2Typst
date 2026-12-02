@@ -893,3 +893,15 @@ they fell on two sides of a second — Typst writes the clock into the PDF (meas
 dates and the document ID only). `tests/support/pdf-clock.ts` (`withoutClock`) blanks those seven fields and refuses
 a PDF without one; `us-041-band-marks-pdf` compiles twice 1.1 s apart (raw bytes unequal, equal through
 `withoutClock`); self-checks in `tests/tooling/pdf-clock.test.ts` (3). Mutation round: 6 mutants, all caught.
+
+## US-046 — contract samples shared with the sibling plugins (2026-12-02; #197, #198)
+
+- `tests/plugin/us-046-contract-samples.test.ts` (5): AC-1 the Vault Compiler's sample
+  (`tests/fixtures/contract/vc-o2t-sample.md`, a byte-identical copy) converts with no warnings
+  and draws one statblock, one details row, one encounter list in order; AC-2 the statblock answer
+  for US-039's Fen Hare example equals `tests/fixtures/contract/o2t-statblock-answer.json` byte for
+  byte, plus a guard that its input is the US-039 command-line input; AC-4 the TypeScript parser
+  finds no block name as a string in `src/plugin` (code-block processors, fences). AC-3 (the
+  copies compared) is the control project's check. Amended with AC-4: US-038 AC-16 and its tests
+  (`us-038-one-place`, `us-038-details-processor`), `us-035-preview` AC-1 — the name is the
+  constant. Mutant: a literal back in the details registration fails 3 tests.

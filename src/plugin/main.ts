@@ -30,6 +30,7 @@ import {
 import {lineContext} from '../core/convert';
 import {mergeFonts} from '../core/fonts';
 import {isPresetNote} from '../core/presets';
+import {DETAILS_BLOCK_LANG, ENTRY_BLOCK_LANG} from '../core/markers';
 import {
   createTypstCompiler,
   type TypstCompiler,
@@ -370,12 +371,14 @@ export default class Obsidian2TypstPlugin extends Plugin {
     });
     this.app.workspace.onLayoutReady(() => void this.presets.load());
     // US-035 AC-1, AC-11: the o2t-entry preview and its drawing API.
-    this.registerMarkdownCodeBlockProcessor('o2t-entry', (source, el, ctx) =>
-      this.entryProcessor.handler(source, el, {ctx, el}),
+    this.registerMarkdownCodeBlockProcessor(
+      ENTRY_BLOCK_LANG,
+      (source, el, ctx) => this.entryProcessor.handler(source, el, {ctx, el}),
     );
     // US-038 AC-14, AC-15: the details block's preview and `renderDetails`.
-    this.registerMarkdownCodeBlockProcessor('o2t-details', (source, el, ctx) =>
-      this.detailsProcessor.handler(source, el, {ctx, el}),
+    this.registerMarkdownCodeBlockProcessor(
+      DETAILS_BLOCK_LANG,
+      (source, el, ctx) => this.detailsProcessor.handler(source, el, {ctx, el}),
     );
     this.api = composeApi(
       createEntriesApi(this.entryDeps),
@@ -522,7 +525,10 @@ export default class Obsidian2TypstPlugin extends Plugin {
       const view = leaf.view;
       if (!(view instanceof MarkdownView)) continue;
       const text = view.getViewData();
-      if (!text.includes('```o2t-entry') && !text.includes('```o2t-details'))
+      if (
+        !text.includes('```' + ENTRY_BLOCK_LANG) &&
+        !text.includes('```' + DETAILS_BLOCK_LANG)
+      )
         continue;
       view.previewMode.rerender(true);
     }

@@ -379,8 +379,9 @@ describe('US-038 AC-14, AC-16 the wiring', () => {
   const css = readFileSync('styles.css', 'utf8');
 
   it('US-038 AC-14: main.ts registers the processor for o2t-details with the same hand-over as the statblock', () => {
-    expect(main).toContain(
-      "this.registerMarkdownCodeBlockProcessor('o2t-details', (source, el, ctx) =>\n      this.detailsProcessor.handler(source, el, {ctx, el}),",
+    // US-046 AC-4: the name is the constant; any layout (SCAR-023).
+    expect(main).toMatch(
+      /this\.registerMarkdownCodeBlockProcessor\(\s*DETAILS_BLOCK_LANG,\s*\(source, el, ctx\) =>\s*this\.detailsProcessor\.handler\(source, el, \{ctx, el\}\),/,
     );
   });
 
@@ -398,7 +399,7 @@ describe('US-038 AC-14, AC-16 the wiring', () => {
   });
 
   it('US-038 AC-14: a preset change redraws open notes that hold a details block too', () => {
-    expect(main).toContain("text.includes('```o2t-details')");
+    expect(main).toMatch(/text\.includes\('```' \+ DETAILS_BLOCK_LANG\)/);
   });
 
   it('US-038 AC-14: the styles name the row, its items and icons; the items wrap and the icon is 0.95em', () => {

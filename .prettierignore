@@ -9,3 +9,4 @@ docs
 *.md
 tests/fixtures/sample
 dist
+tests/fixtures/contract

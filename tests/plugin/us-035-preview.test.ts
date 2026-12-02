@@ -266,7 +266,10 @@ describe('US-035 AC-11 the drawing API', () => {
 describe('US-035 AC-1, AC-3, AC-7, AC-11 the wiring', () => {
   const main = readFileSync('src/plugin/main.ts', 'utf8');
   it('US-035 AC-1: main.ts registers the processor for o2t-entry', () => {
-    expect(main).toMatch(/registerMarkdownCodeBlockProcessor\(\s*'o2t-entry'/);
+    // US-046 AC-4: by the constant (amended 2026-12-02, #198).
+    expect(main).toMatch(
+      /registerMarkdownCodeBlockProcessor\(\s*ENTRY_BLOCK_LANG\b/,
+    );
   });
   it('US-035 AC-7 (decision 2): a preset change re-renders open reading views at once', () => {
     expect(main).toMatch(/previewMode\.rerender\(true\)/);
