@@ -27,11 +27,11 @@ Licences in the bundle: MIT, ISC (task-lists, yaml), BSD-2-Clause (entities). In
 | Package | Version | Purpose |
 |---------|---------|---------|
 | `vitest` | 5.0.5 | Unit, plugin, and integration tests (`it.todo` stubs, fake timers) |
-| `typescript` | 5.9.3 | Strict type checking. TypeScript 7 exists but is not used: pinned to the 5.x line; typescript-eslint 8.71.2 supports `>=4.8.4 <6.1.0` |
+| `typescript` | 5.9.3 | Strict type checking. TypeScript 7 exists but is not used: pinned to the 5.x line; typescript-eslint 8.74.0 supports `>=4.8.4 <6.1.0` |
 | `@myriaddreamin/typst.ts`, `typst-ts-web-compiler`, `typst-ts-renderer` | 0.7.0 (exact) | Dev dependency for now: the test harness compiles Typst in Node (`tests/support/typst-node.ts`, TICKET-007). Becomes a runtime dependency with US-007's ticket |
 | `esbuild` | 0.28.2 | Bundles `src/plugin/main.ts` to `main.js` (as in the official sample plugin) |
-| `eslint`, `@eslint/js` | 10.12.0, 10.0.1 | Lint; also enforces that `src/core` imports no Obsidian or Node modules |
-| `typescript-eslint` | 8.71.2 | TypeScript rules for ESLint (recommended set) |
+| `eslint`, `@eslint/js` | 10.16.0, 10.0.1 | Lint; also enforces that `src/core` imports no Obsidian or Node modules |
+| `typescript-eslint` | 8.74.0 | TypeScript rules for ESLint (recommended set) |
 | `prettier` | 3.9.10 | Formatting with the Google TypeScript style choices (`.prettierrc.json`); the Google lint package `gts` is not used |
 | `obsidian` | 1.14.4 | Type definitions for the plugin API (types only; the app provides it at runtime) |
 | `@types/markdown-it` | 14.2.0 (exact) | Types for markdown-it (it ships none) |
