@@ -11,8 +11,9 @@ import {
   cropPercent,
   emitCoverPages,
   findCoverImage,
-  formatMm,
+  mmForMessage,
 } from '../../src/core/cover';
+import * as cover from '../../src/core/cover';
 import {parse} from '../../src/core/parse';
 import {
   effectiveSettings,
@@ -255,12 +256,16 @@ describe('US-011 AC-6 the crop share', () => {
     );
   });
 
-  it('US-011 AC-6: formatMm drops a trailing zero and rounds to one decimal', () => {
-    expect(formatMm(154)).toBe('154');
-    expect(formatMm(154.0)).toBe('154');
-    expect(formatMm(154.5)).toBe('154.5');
-    expect(formatMm(216.25)).toBe('216.3');
-    expect(formatMm(148.04)).toBe('148');
+  it('US-011 AC-6: mmForMessage drops a trailing zero and rounds to one decimal', () => {
+    expect(mmForMessage(154)).toBe('154');
+    expect(mmForMessage(154.0)).toBe('154');
+    expect(mmForMessage(154.5)).toBe('154.5');
+    expect(mmForMessage(216.25)).toBe('216.3');
+    expect(mmForMessage(148.04)).toBe('148');
+  });
+
+  it('the cover module exports no formatMm: that name is the Typst length of US-009 (#196)', () => {
+    expect('formatMm' in cover).toBe(false);
   });
 });
 

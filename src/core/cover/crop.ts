@@ -21,8 +21,12 @@ export function cropPercent(image: ImageSize, page: PageMm): number {
   return Math.round(share * 1000) / 10;
 }
 
-/** Millimetres with at most one decimal and no trailing zero. */
-export function formatMm(value: number): string {
+/**
+ * US-011 | AC-6: Millimetres for the crop warning: at most one decimal, no
+ * trailing zero, no unit. Not a Typst length (that is `formatMm` in
+ * `layout/page-setup.ts`, US-009 AC-7); renamed from `formatMm` (#196).
+ */
+export function mmForMessage(value: number): string {
   return String(Number(value.toFixed(1)));
 }
 
@@ -35,6 +39,6 @@ export function cropMessage(
   return (
     `Cover image is cropped by ${percent.toFixed(1)}% ` +
     `(image ${image.width}×${image.height} px, ` +
-    `page ${formatMm(page.width)}×${formatMm(page.height)} mm)`
+    `page ${mmForMessage(page.width)}×${mmForMessage(page.height)} mm)`
   );
 }
