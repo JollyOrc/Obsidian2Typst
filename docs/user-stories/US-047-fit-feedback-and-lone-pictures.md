@@ -1,6 +1,7 @@
 # US-047 — Fit feedback ("needs N %") and a picture alone on its page grows
 
-**Status:** Ready (2026-12-03; tickets #208–#210)
+**Status:** Ready (2026-12-03; tickets #208–#210); amendment Ready (G2
+2026-12-03: tests for AC-17 to AC-19, ticket #211)
 **Introduced:** 0.21.0 (planned)
 **Implemented:** —
 **Supersedes:** — (amends the warning texts of US-028 AC-5 and US-032 AC-5;
@@ -80,7 +81,9 @@ Terms used here:
   high, 55.9 mm free under the text): `ENTRY_OVERFLOW "Glass Mantis":
   spread-landscape, the illustration runs on to its own page. It needs 62 %
   to fit; minScale for this run is 70 %.` Under 10: `It does not fit there
-  at any allowed scale (10–100 %).`
+  at any allowed scale (10–100 %).` (Amended 2026-12-03, AC-17: a run-on
+  happens only when `minScale`'s slot does not fit the drawn space, so on
+  every run-on `need` is under `min`.)
 
 - **AC-6 (portrait columns over):** A `page-portrait` or `spread-portrait`
   entry whose columns do not fit at `minScale` (US-031 AC-7b, `over`) keeps
@@ -96,7 +99,9 @@ Terms used here:
   only). Example: `ENTRY_OVERFLOW "Cave Wyrm": spread-landscape, the text
   alone runs over by about 6 lines.` A text-only layout (`page-text`,
   `spread-text`) and `full-image` (picture never shrunk, US-032 AC-6) keep
-  today's text `about N lines over`, unchanged.
+  today's text `about N lines over`, unchanged. (Amended 2026-12-03, AC-19:
+  "text alone" is decided from where the text ends as drawn, so every
+  landscape overflow gets one of the three texts.)
 
 - **AC-8 (the partner text):** The `(partner "<heading>" moved)` ending of
   US-032 stays at the end of the first sentence:
@@ -159,7 +164,8 @@ Terms used here:
   conversion, so the preview's downsampled copy does not change the cap).
   The settle loop reads only its named fields (`settle.ts`), so the new
   fields do not change settling. The `<o2t-entry>` fact keeps
-  `grown: false` for the run-on case.
+  `grown: false` for the run-on case; its `scale` records the drawn scale
+  (AC-18, amended 2026-12-03).
 
 - **AC-14 (preview):** The preview (US-012) shows the same growth and the
   same warnings as the export (same helpers; one compile, so AC-4 does not
@@ -180,7 +186,15 @@ Terms used here:
   6. flow picture whose needed scale is under 10;
   7. portrait columns over (AC-6) and an entry whose text alone runs over
      (AC-7);
-  8. a settled export with a pinned picture (AC-4).
+  8. a settled export with a pinned picture (AC-4);
+  9. (amendment, AC-17/AC-18) a `spread-landscape` whose estimated scale's
+     slot does not fit the drawn free space but a smaller step ≥ minScale
+     does: the picture is drawn under the text at that step, `scale` records
+     it, no run-on, no warning; and one where no step ≥ minScale fits (a
+     true run-on, `need` < `min`);
+  10. (amendment, AC-19) a landscape entry whose text is measured under the
+     layout's own pages but does not fit them as drawn: the AC-7 text
+     (`textLines`), not today's plain `about N lines over`.
 
 ### Documentation
 
@@ -190,10 +204,63 @@ Terms used here:
   picture in this run's layout (lowering minScale can move other pictures);
   a picture alone on its run-on page grows up to `minDpi`.
 
+### Amendment of 2026-12-03 (G0 answered; ticket #211) — the run-on fallback gap found preparing M39
+
+A `spread-landscape` illustration ran on although a scale ≥
+`entries.image.minScale` fit: `scale-of` picks the scale from the estimate
+(`spread-fits`), the drawn free space is smaller, and the `grow()` fallback
+ran on at that scale without trying smaller ones (measured in
+`Gits/scratch/m39/`, n 1–40; spread-landscape only — page-landscape and the
+portrait layouts measure clean). Pre-existing in US-031 AC-7a; made visible
+by AC-5's number.
+
+- **AC-17 (the fallback tries down to minScale; amends US-031 AC-7a):** In
+  `page-landscape` and `spread-landscape`, when the drawn free space under
+  the text is smaller than the slot at the estimated scale, the illustration
+  is drawn under the text at the largest step of the scale list (100, 95, …,
+  `entries.image.minScale`) whose slot fits the drawn free space (credit
+  included, as AC-5 measures it). Only when no step down to `minScale` fits
+  does the illustration run on to its own page — then AC-5's warning and
+  AC-9's growth apply, and `need` is under `min`. Example (invented; minScale
+  70): the estimate picks 95, the drawn free space fits the slot at 75 →
+  drawn at 75 % under the text, no run-on, no `ENTRY_OVERFLOW`.
+- **AC-18 (the fact's `scale` is the drawn scale):** `<o2t-entry>`'s `scale`
+  records the scale the illustration is drawn at, read where it is drawn (as
+  `grown` is), not the estimate's choice: the example above records 75, not
+  95. AC-13's "a record without `need`" rule applies the same way (an older
+  engine's record is unchanged).
+- **AC-19 (AC-7 from the drawn end of the text):** "the text alone runs
+  over" is decided from where the text ends as drawn — a marker after the
+  text, read by `context`/`query`, as the end fact reads its position — not
+  from the measured height against the page count. Every landscape overflow
+  then gets exactly one of the three texts: run-on illustration (AC-5),
+  portrait columns over (AC-6), text alone (AC-7). The probe's n 16 case
+  (text measured under the layout's two pages but not fitting them as
+  drawn) gets `textLines` and the AC-7 text, not today's plain
+  `about N lines over` with no `runOn`/`need`.
+
 ---
 
 ## Notes
 
+- **Decisions (amendment G0, owner, 2026-12-03, all as proposed):** (1) the
+  fallback draws at the largest 5 % step whose slot fits the drawn space; it
+  runs on only when `minScale` does not fit (AC-17). (2) The fact's `scale`
+  records the drawn scale (AC-18). (3) AC-7 is decided from where the text
+  ends as drawn, a marker after the text (AC-19). (4) Amend US-047 — new
+  ACs AC-17 to AC-19, a new ticket (#211); M39 after the code.
+- **SCAR-027 readers (amendment, listed at G1):** `<o2t-entry>.scale` —
+  written in `emit/breaks.ts` (`mark`, read where drawn per AC-18), read by
+  `tests/support/entries-pdf.ts` and asserted in
+  `tests/integration/us-032-fit-pdf.test.ts:114-168`,
+  `tests/integration/us-031-grow-pdf.test.ts:158`,
+  `tests/integration/us-047-lone-picture-pdf.test.ts:366`; no plugin-side
+  reader. `textLines` — written in `emit/breaks.ts` (`fin`), read in
+  `src/core/entries/report.ts`, asserted in
+  `tests/unit/us-047-fit-feedback.test.ts` and
+  `tests/integration/us-047-lone-picture-pdf.test.ts:509` via
+  `tests/support/entries-pdf.ts`. Each changes with its test at the code
+  step.
 - **Decisions (owner, 2026-12-03):** warning, no extra lower limit below
   minScale (R1-1, R1-2); "alone" = picture, credit, header and footer only
   (R1-3); largest fit, centred, capped by `minDpi` (R1-4, R2-12, R2-13);
@@ -232,3 +299,4 @@ Terms used here:
 - #208 — flow pictures: the needed scale in `IMAGE_FLOATED` / `IMAGE_MOVED` (AC-1 to AC-4, AC-13).
 - #209 — entries: `ENTRY_OVERFLOW` names the run-on illustration, the columns or the text alone (AC-5 to AC-8, AC-13).
 - #210 — entries: the illustration alone on its run-on page grows, capped by `minDpi`; docs (AC-9 to AC-14, AC-16). Depends on #209.
+- #211 — the amendment of 2026-12-03: the run-on fallback tries down to `minScale` (5 % steps, drawn space), `scale` = drawn, AC-7 from the drawn text end (AC-17 to AC-19, AC-13).

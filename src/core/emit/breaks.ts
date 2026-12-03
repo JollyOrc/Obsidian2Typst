@@ -370,13 +370,20 @@ export function entriesLayoutHelper(bandSize: string): string {
     let d = (heading: e.heading, layout: l, size: size, line: e.line)
     if e.chosen { d.insert("auto", true) }
     if e.asked != none { d.insert("asked", e.asked); d.insert("reason", e.reason) }
-    if s != none { d.insert("scale", s) }
-    // US-031 AC-7b: the portrait form and what it was chosen from (mm).
-    if l.ends-with("portrait") { let p = pp(e, l); for k in ("form", "colW", "stackW", "minW", "colFits", "text") { d.insert(k, p.at(k)) } }
     // The fact reads the grow decision where it fell (a read, no layout).
     if l in ("page-landscape", "spread-landscape") {
+      // US-047 AC-18 (#211): the fact's "scale" is the drawn scale, read
+      // where it is drawn (as "grown" is); the estimate's step stands when
+      // no fallback drew the picture smaller.
+      let drawn = state(grow-key(e) + "-scale", none).final()
+      if s != none { d.insert("scale", if drawn == none { s } else { drawn }) }
       context [#metadata(d + (page: here().page(), grown: not state(grow-key(e), false).final())) <o2t-entry>]
-    } else { o2t-entry-mark(d) }
+    } else {
+      if s != none { d.insert("scale", s) }
+      // US-031 AC-7b: the portrait form and what it was chosen from (mm).
+      if l.ends-with("portrait") { let p = pp(e, l); for k in ("form", "colW", "stackW", "minW", "colFits", "text") { d.insert(k, p.at(k)) } }
+      o2t-entry-mark(d)
+    }
   }
   // The end fact, from the real position: overflow lines, the right page's
   // unused share, the moved partner (US-032 AC-5, AC-7, AC-9).
@@ -395,14 +402,23 @@ export function entriesLayoutHelper(bandSize: string): string {
     // min) or portrait columns over (need, min).
     if slot(l) and p > own {
       let pages = if size == "spread" { 2 } else { 1 }
-      let t = hgt(whole(e))
-      if t > pages * th { d.insert("textLines", calc.max(1, calc.round((t - pages * th) / lh))) }
-      else if l.ends-with("landscape") {
+      if l.ends-with("landscape") {
         let n = state(grow-key(e) + "-need", none).get()
-        if n != none { d.insert("runOn", "image"); d.insert("need", n); d.insert("min", min-scale) }
+        if n != none {
+          d.insert("runOn", "image"); d.insert("need", n); d.insert("min", min-scale)
+        } else {
+          // US-047 AC-19 (#211): the text alone runs over, decided from
+          // where the text ends as drawn (this fact's position), not from
+          // the measured height against the page count.
+          d.insert("textLines", calc.max(1, calc.round(((p - own - 1) * th + y) / lh)))
+        }
       } else {
-        let q = pp(e, l).need
-        if q != none { d.insert("need", q); d.insert("min", min-scale) }
+        let t = hgt(whole(e))
+        if t > pages * th { d.insert("textLines", calc.max(1, calc.round((t - pages * th) / lh))) }
+        else {
+          let q = pp(e, l).need
+          if q != none { d.insert("need", q); d.insert("min", min-scale) }
+        }
       }
     }
     if partner != none { d.insert("partnerMoved", partner) }
@@ -418,7 +434,13 @@ export function entriesLayoutHelper(bandSize: string): string {
   // US-047 AC-5 (#209): on the fallback the needed scale is recorded: the
   // largest whole percentage of the slot at 100 (full) whose picture and
   // credit fit the free space, floor(100 × (free − credit) / picture).
-  let grow(e, slot, full, end, gap) = {
+  // US-047 AC-17 (#211): when the drawn free space is smaller than the slot
+  // at the estimated scale, the fallback tries down the scale list and draws
+  // the picture under the text at the largest step whose slot fits the drawn
+  // free space (credit included); it runs on only when no step down to
+  // min-scale fits. The drawn step is recorded for the fact's "scale"
+  // (AC-18).
+  let grow(e, slot, full, slot-h, end, gap) = {
     if gap { v(1em) }
     let flag = state(grow-key(e), false)
     let pic = full.w * e.img.h / e.img.w
@@ -430,8 +452,18 @@ export function entriesLayoutHelper(bandSize: string): string {
         align(center, g.body)
         end
       } else {
-        flag.update(true)
-        state(grow-key(e) + "-need", none).update(calc.max(0, calc.floor(100 * (size.height - cap) / pic)))
+        // The slot's height at step x is (full.h − cap) × x / 100 + cap.
+        let st = scales.find(x => (full.h - cap) * x / 100 + cap <= size.height)
+        if st != none {
+          let g = o2t-fitted(e.img, tw, slot-h, scale: st)
+          state(grow-key(e) + "-scale", none).update(st)
+          v((size.height - g.h) / 2)
+          align(center, g.body)
+          end
+        } else {
+          flag.update(true)
+          state(grow-key(e) + "-need", none).update(calc.max(0, calc.floor(100 * (size.height - cap) / pic)))
+        }
       }
     }))
     // US-047 AC-9 to AC-12 (#210): the fallback picture stands alone on the
@@ -456,7 +488,7 @@ export function entriesLayoutHelper(bandSize: string): string {
     let sc = if s == none { 100 } else { s }
     if l == "page-landscape" {
       whole(e)
-      grow(e, o2t-fitted(e.img, tw, th * 0.4, scale: sc), o2t-fitted(e.img, tw, th * 0.4), fin(e, l, "page", partner), true)
+      grow(e, o2t-fitted(e.img, tw, th * 0.4, scale: sc), o2t-fitted(e.img, tw, th * 0.4), th * 0.4, fin(e, l, "page", partner), true)
     } else if l == "page-portrait" and pp(e, l).form == "stacked" {
       e.head
       parbreak()
@@ -476,7 +508,7 @@ export function entriesLayoutHelper(bandSize: string): string {
       let alone = hgt(whole(e)) <= th
       whole(e)
       if alone { pagebreak() }
-      grow(e, o2t-fitted(e.img, tw, th / 2, scale: s), o2t-fitted(e.img, tw, th / 2), fin(e, l, "spread", none), not alone)
+      grow(e, o2t-fitted(e.img, tw, th / 2, scale: s), o2t-fitted(e.img, tw, th / 2), th / 2, fin(e, l, "spread", none), not alone)
       ended = true
     } else if l == "full-image" {
       // US-032 AC-6: never shrunk; text that does not fit the left page
