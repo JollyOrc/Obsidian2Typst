@@ -1,6 +1,6 @@
 {
   "name": "obsidian2typst",
-  "version": "0.19.1",
+  "version": "0.20.0-m38.1",
   "private": true,
   "type": "module",
   "description": "Obsidian plugin that converts a single Markdown file into Typst for print-ready PDFs.",
