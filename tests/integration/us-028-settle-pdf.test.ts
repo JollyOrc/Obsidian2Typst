@@ -1,4 +1,5 @@
-// US-028 AC-14 to AC-18 (amendment #116) — a layout that settles, with the
+// US-028 AC-14 to AC-18 (amendment #116), AC-19 and AC-21 (amendment of
+// 2026-12-03: one worker per export, counted) — a layout that settles, with the
 // real compiler: the test readers checked first (SCAR-028); the compiler
 // service reports whether Typst settled; generated notes that do not settle
 // in one compile settle through the export's loop, and the `.typ` it writes
@@ -36,12 +37,31 @@ const wasm = new Uint8Array(
     'node_modules/@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler_bg.wasm',
   ),
 );
-/** A compiler of its own per test: a panic was seen after many big compiles in one instance (#107). */
-const freshCompiler = () =>
-  createTypstCompiler({
-    createWorker: () => new LoopbackWorker(),
+/** A real worker that counts the compiles posted to it (US-028 AC-19, AC-21). */
+class CountingWorker extends LoopbackWorker {
+  compiles = 0;
+  override postMessage(message: unknown): void {
+    if ((message as {type?: string}).type === 'compile') this.compiles++;
+    super.postMessage(message);
+  }
+}
+
+/**
+ * A compiler of its own per test (a panic was seen after many big compiles
+ * in one instance, #107), with the workers it started.
+ */
+const freshCompiler = () => {
+  const workers: CountingWorker[] = [];
+  const compiler = createTypstCompiler({
+    createWorker: () => {
+      const worker = new CountingWorker();
+      workers.push(worker);
+      return worker;
+    },
     compilerWasm: async () => wasm,
   });
+  return {compiler, workers};
+};
 
 const NO_CONVERGE =
   '#context if query(<m>).len() == 0 [#metadata(none) <m>]\nHello';
@@ -67,7 +87,10 @@ interface Exported {
   typ: string;
   pages: ReturnType<typeof readPdfPages>;
   report: string;
+  /** The compiles posted to the export's workers (AC-21: counted). */
   compiles: number;
+  /** The workers the export started, and how often each was terminated. */
+  workers: number[];
   files: Record<string, Uint8Array>;
 }
 
@@ -87,16 +110,8 @@ async function exportBook(
     ...options,
     extra: {...extra, images: {minScale: 100}},
   });
-  const compiler = freshCompiler();
+  const {compiler, workers} = freshCompiler();
   const host = new Host();
-  let compiles = 0;
-  const counting = {
-    ...compiler,
-    compile: async (r: Parameters<typeof compiler.compile>[0]) => {
-      compiles++;
-      return compiler.compile(r);
-    },
-  };
   try {
     await runExport({
       noteName: 'Rules',
@@ -109,7 +124,7 @@ async function exportBook(
       exportDir: '/out',
       settings: {...DEFAULT_WARNING_SETTINGS},
       host,
-      compiler: counting,
+      compiler,
       fonts: [...BOOK_FONTS],
       lock: createExportLock(),
       fallback: async () => ({
@@ -131,7 +146,8 @@ async function exportBook(
     typ: host.text.get('/out/Rules.typ') ?? '',
     pages: pdf === undefined ? [] : readPdfPages(pdf),
     report: host.text.get('/out/export-warnings.md') ?? '',
-    compiles,
+    compiles: workers.reduce((sum, w) => sum + w.compiles, 0),
+    workers: workers.map((w) => w.terminated),
     files,
   };
 }
@@ -209,7 +225,7 @@ describe(
       (r as unknown as {settled?: boolean}).settled;
 
     it('US-028 AC-14: settled false for a document that never settles, true for one that does', async () => {
-      const compiler = freshCompiler();
+      const {compiler} = freshCompiler();
       try {
         const off = await compiler.compile({
           file: 'main.typ',
@@ -247,6 +263,8 @@ describe(
       it(`US-028 AC-15: seed ${seed}, 60 images, ${JSON.stringify(more)}: settles at compile ${compiles}; the written .typ settles alone at a fixed point`, async () => {
         const run = await exportBook(generatedNote(seed, 60), fit(70, more));
         expect(run.compiles).toBe(compiles);
+        // AC-19: one worker for the export, terminated once at its end
+        expect(run.workers).toEqual([1]);
         expect(run.report).not.toContain('LAYOUT_NOT_SETTLED');
         expect(run.report).not.toContain('IMAGE_FIT_OFF');
         expect(run.typ).toContain('#fit-flow(');
@@ -280,6 +298,8 @@ describe(
         fitCompileLimit: 2,
       });
       expect(run.compiles).toBe(3);
+      // AC-19: the fallback runs in the loop's worker
+      expect(run.workers).toEqual([1]);
       expect(run.typ).not.toContain('fit-flow');
       expect(run.report).toContain('IMAGE_FIT_OFF');
       expect(run.report).not.toContain('LAYOUT_NOT_SETTLED');
@@ -302,7 +322,8 @@ describe(
               facingPages,
               ...fit(minScale, breaks),
             });
-            expect(run.compiles).toBeLessThanOrEqual(9);
+            expect(run.compiles).toBeLessThanOrEqual(31);
+            expect(run.workers).toEqual([1]);
             const facts = await worldFacts(run.typ, run.files);
             expect(facts.settled).toBe(true);
             const fellBack = !run.typ.includes('#fit-flow(');
@@ -311,6 +332,36 @@ describe(
           });
         }
       }
+    }
+  },
+);
+
+describe(
+  'US-028 AC-19, AC-21 longer notes settle in one worker (amendment of 2026-12-03)',
+  // SCAR-030: not yet measured under a full run (measured alone in Node
+  // worker threads 2026-12-03: 200 images about 7 to 12 s); set at G4
+  {timeout: 180_000},
+  () => {
+    // AC-21: generated notes of 200 images, A5, facing pages, 70 (measured
+    // 2026-12-03, scratch sweep): seeds 1 to 3 settle seeded at 12, 14, 17
+    for (const [seed, compiles] of [
+      [1, 12],
+      [2, 14],
+      [3, 17],
+    ] as const) {
+      it(`US-028 AC-21: seed ${seed}, 200 images: settles at compile ${compiles} (over the old limit 8), all in one worker, terminated once; no fallback, no unsettled image`, async () => {
+        const run = await exportBook(generatedNote(seed, 200), fit(70));
+        expect(run.compiles).toBe(compiles);
+        expect(run.workers).toEqual([1]);
+        expect(run.report).not.toContain('IMAGE_FIT_OFF');
+        expect(run.report).not.toContain('IMAGE_FIT_UNSETTLED');
+        expect(run.report).not.toContain('LAYOUT_NOT_SETTLED');
+        const facts = await worldFacts(run.typ, run.files);
+        expect(facts.settled).toBe(true);
+        expect(facts.decisions).toHaveLength(200);
+        expect(atFixedPoint(facts.decisions)).toBe(true);
+        expect(run.pages.map((p) => p.text).join(' ')).toContain('End 1');
+      });
     }
   },
 );

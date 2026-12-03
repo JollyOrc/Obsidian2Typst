@@ -46,7 +46,7 @@ Update the index table below whenever a story is added or its status changes.
 | [US-025](US-025-page-breaks-by-heading.md) | Page breaks by heading level | Done (M15 passed 2026-10-28) | TICKET-075, 076, 077 |
 | [US-026](US-026-book-parts-and-signatures.md) | Book parts and signatures | Done (M16 passed 2026-10-29; the two contents rows green with TICKET-085; decision 8 added 2026-10-29) | TICKET-078 to 082 |
 | [US-027](US-027-table-of-contents.md) | Table of contents | Done (M17 passed 2026-10-29) | TICKET-083 to 088 |
-| [US-028](US-028-image-fit.md) | Images that stay with their text | Done (M18 passed 2026-10-29; amendment #116: M20 passed 2026-11-03) | TICKET-089 to 097; #116, #117 to #120 |
+| [US-028](US-028-image-fit.md) | Images that stay with their text | Done (M18 passed 2026-10-29; amendment #116: M20 passed 2026-11-03); amendment 2026-12-03 (PR-63, AC-19 to AC-21): Draft | TICKET-089 to 097; #116, #117 to #120 |
 | [US-029](US-029-settings-screen-and-menu-marking.md) | A settings screen of feature rows, and marked menu items | Done (M19 passed 2026-10-31; AC-7 keyboard variance accepted) | #111 to #115 |
 | [US-030](US-030-entry-data-and-statblock.md) | Entry data and the statblock (epic #121) | Done (0.12.0, 2026-11-07; M21 to M24 passed); amendment for #139 Done 2026-11-09, M25 passed (AC-16, AC-16a, AC-16b, AC-17; 0.13.0); amendment for #160 Done 2026-11-10, M28 part A passed (AC-16c) | epic #121, #122 to #137; epic #139; #160, #164 |
 | [US-031](US-031-entry-layouts-on-facing-pages.md) | Entry layouts on facing pages (epic #121) | Done (0.12.0, 2026-11-07; M21 to M24 passed); amendment for #139 Done 2026-11-09, M25 passed (AC-6, AC-7a, AC-7b, AC-9, AC-14, AC-15, AC-17; 0.13.0) | epic #121, #122 to #137; epic #139 |

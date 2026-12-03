@@ -137,13 +137,51 @@ describe('US-007 AC-4: errors from the real compiler', () => {
     expect(good.ok).toBe(true);
   }, 60_000);
 
-  it('US-007 AC-3b: a file of one export is not visible in the next export (one worker per export)', async () => {
+  it('US-007 AC-3b: a file of one compile is not visible in the next single compile (preview, compiler check: one worker per compile)', async () => {
     const first = await compile('#image("assets/x.png")', {
       'assets/x.png': png(5, 5),
     });
     const second = await compile('#image("assets/x.png")');
     expect(first.ok).toBe(true);
     expect(second.ok).toBe(false);
+  }, 60_000);
+
+  it("US-007 AC-3b (amended), US-028 AC-19: two compiles of one export run in one real worker and both see the export's image; the next export does not", async () => {
+    type Session = {
+      compile: typeof compiler.compile;
+      end(): void;
+    };
+    const open = (compiler as unknown as {session?: () => Session}).session;
+    if (typeof open !== 'function') throw new Error('session is not defined');
+    const before = workers.length;
+    const files = {'assets/x.png': png(5, 5)};
+    const one = open.call(compiler);
+    const a = await one.compile({
+      file: 'doc.typ',
+      source: '#image("assets/x.png")',
+      files,
+      fonts: [],
+    });
+    const b = await one.compile({
+      file: 'doc.typ',
+      source: '= Again\n#image("assets/x.png", width: 1cm)',
+      files,
+      fonts: [],
+    });
+    one.end();
+    expect(a.ok && b.ok).toBe(true);
+    expect(workers.length - before).toBe(1);
+    expect(workers.at(-1)?.terminated).toBe(1);
+    const two = open.call(compiler);
+    const c = await two.compile({
+      file: 'doc.typ',
+      source: '#image("assets/x.png")',
+      files: {},
+      fonts: [],
+    });
+    two.end();
+    expect(c.ok).toBe(false);
+    expect(workers.length - before).toBe(2);
   }, 60_000);
 
   it('US-007 AC-3b: every real compile terminated its worker once', async () => {

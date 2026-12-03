@@ -55,7 +55,7 @@ describe('US-007 AC-3b: one worker per export', () => {
     expect(wasmReads()).toBe(0);
   });
 
-  it('US-007 AC-3b: each compile creates its own worker and terminates it when it succeeds', async () => {
+  it('US-007 AC-3b: each single compile (preview, compiler check; an export uses a session, US-028 AC-19) creates its own worker and terminates it when it succeeds', async () => {
     const {compiler, workers} = setup();
     const first = await compiler.compile(REQUEST);
     const second = await compiler.compile(REQUEST);

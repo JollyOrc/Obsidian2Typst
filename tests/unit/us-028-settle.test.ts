@@ -1,4 +1,5 @@
-// US-028 AC-14 to AC-17 (amendment #116) — the pure parts of a layout that
+// US-028 AC-14 to AC-17 (amendment #116) and AC-20 (amendment of
+// 2026-12-03) — the pure parts of a layout that
 // settles: the helper's hints and its decision lines, the text a later
 // compile writes (`withFitHints`), the choice of the next compile
 // (`nextFitCompile`), the reading of Typst's warnings (`layoutSettled`), the
@@ -217,15 +218,21 @@ describe('US-028 AC-15 the next compile', () => {
     ).toBeNull();
   });
 
-  it('US-028 AC-15 step 3: a pinned compile that settles but where an image wants otherwise pins the next to the wants', () => {
+  it('US-028 AC-15 step 2, AC-20 (amended 2026-12-03): a pinned compile that settles is the result, also where an image wants otherwise', () => {
     const step: Step = {
       mode: 'pinned',
       hints: [{key: 'o2t-fit-1', d: 'move', r: 1}],
     };
-    expect(nextFitCompile(step, true, [dec(1, 'move', 1, 'full', 1)])).toEqual({
-      mode: 'pinned',
-      hints: [{key: 'o2t-fit-1', d: 'full', r: 1}],
-    });
+    expect(
+      nextFitCompile(step, true, [dec(1, 'move', 1, 'full', 1)]),
+    ).toBeNull();
+    // 12 images wanting otherwise (the private book's pinned compile 6)
+    const twelve = Array.from({length: 12}, (_, i) =>
+      dec(i + 1, 'move', 1, 'full', 1),
+    );
+    expect(nextFitCompile(step, true, twelve)).toBeNull();
+    // guard: a seeded compile that settles stays the result too (step 2)
+    expect(nextFitCompile({...step, mode: 'seeded'}, true, twelve)).toBeNull();
   });
 
   it('US-028 AC-15 step 3: a pinned compile that does not settle, where an image wants otherwise, pins the next to the wants', () => {
@@ -280,8 +287,8 @@ describe('US-028 AC-15 the next compile', () => {
     ).toEqual({mode: 'seeded', hints: [{key: 'o2t-fit-1', d: 'float', r: 1}]});
   });
 
-  it('US-028 AC-15 (decision F): the limit is the constant 8', () => {
-    expect(value<number>('FIT_COMPILE_LIMIT')).toBe(8);
+  it('US-028 AC-15 (decision J, amends F): the limit is the constant 30', () => {
+    expect(value<number>('FIT_COMPILE_LIMIT')).toBe(30);
   });
 });
 
@@ -320,7 +327,7 @@ describe('US-028 AC-14, AC-16 the warnings and the notice', () => {
     expect(value<Warning>('IMAGE_FIT_OFF_WARNING')).toEqual({
       code: 'IMAGE_FIT_OFF',
       message:
-        'Image fit did not settle the layout in 8 compiles; exported without it (images.minScale 100)',
+        'Image fit did not settle the layout in 30 compiles; exported without it (images.minScale 100)',
       line: 0,
     });
   });
@@ -336,7 +343,107 @@ describe('US-028 AC-14, AC-16 the warnings and the notice', () => {
   it('US-028 AC-15 (decision D): the notice is "Compiling…" for compile 1 and names the compile and the limit from compile 2 on', () => {
     const notice = fn<(n: number, limit: number) => string>('compilingNotice');
     expect(notice(1, 8)).toBe('Compiling…');
-    expect(notice(2, 8)).toBe('Compiling… (2 of up to 8)');
-    expect(notice(8, 8)).toBe('Compiling… (8 of up to 8)');
+    expect(notice(2, 30)).toBe('Compiling… (2 of up to 30)');
+    expect(notice(30, 30)).toBe('Compiling… (30 of up to 30)');
+  });
+});
+
+describe('US-028 AC-20 the images a settled pinned compile keeps where they would rather not be', () => {
+  const unsettled = (decisions: unknown[]): Warning[] =>
+    fn<(d: unknown[]) => Warning[]>('unsettledFitWarnings')(decisions);
+  const kept = (name: string, asIs: string, rather: string) =>
+    `Image "${name}" was kept ${asIs} so that the layout settles; on its own it would ${rather}`;
+
+  it('US-028 AC-20: 0, 1 and 12 images wanting otherwise give 0, 1 and 12 warnings, each at its own line', () => {
+    const content = [
+      dec(1, 'full', 1),
+      dec(2, 'shrink', 0.8, 'shrink', 0.8004),
+    ];
+    expect(unsettled(content)).toEqual([]);
+    expect(unsettled([...content, dec(3, 'move', 1, 'full', 1)])).toEqual([
+      {
+        code: 'IMAGE_FIT_UNSETTLED',
+        message: kept(
+          'img3.png',
+          'on the next page',
+          'stand at full size after its text',
+        ),
+        line: 30,
+      },
+    ]);
+    const twelve = Array.from({length: 12}, (_, i) =>
+      dec(i + 1, 'float', 1, 'full', 1),
+    );
+    const out = unsettled([...twelve, dec(13, 'full', 1)]);
+    expect(out).toHaveLength(12);
+    expect(out.map((w) => w.line)).toEqual(twelve.map((d) => d['line']));
+    expect(new Set(out.map((w) => w.code))).toEqual(
+      new Set(['IMAGE_FIT_UNSETTLED']),
+    );
+  });
+
+  it('US-028 AC-20: the text names what the image is and what it would rather be, for each of the four decisions', () => {
+    const asIs: Record<string, [number, string]> = {
+      full: [1, 'at full size after its text'],
+      shrink: [0.8, 'shrunk to 80 % after its text'],
+      float: [1, 'at the top of the next page'],
+      move: [1, 'on the next page'],
+    };
+    const rather: Record<string, [number, string]> = {
+      full: [1, 'stand at full size after its text'],
+      shrink: [0.54, 'be shrunk to 54 % after its text'],
+      float: [1, 'go to the top of the next page'],
+      move: [1, 'move to the next page'],
+    };
+    let checked = 0;
+    for (const [d, [r, isText]] of Object.entries(asIs)) {
+      for (const [want, [wr, ratherText]] of Object.entries(rather)) {
+        const [w] = unsettled([dec(1, d, r, want, wr)]);
+        expect(w?.message, `${d} -> ${want}`).toBe(
+          kept('img1.png', isText, ratherText),
+        );
+        checked++;
+      }
+    }
+    expect(checked).toBe(16); // SCAR-023: every pair was looked at
+  });
+
+  it('US-028 AC-20: a ratio is printed as a whole percent (rounded); a difference within 0.001 is no warning', () => {
+    const [w] = unsettled([dec(1, 'shrink', 0.8049, 'shrink', 0.536)]);
+    expect(w?.message).toBe(
+      kept(
+        'img1.png',
+        'shrunk to 80 % after its text',
+        'be shrunk to 54 % after its text',
+      ),
+    );
+    expect(unsettled([dec(1, 'shrink', 0.8, 'shrink', 0.801)])).toEqual([]);
+    expect(unsettled([dec(1, 'shrink', 0.8, 'shrink', 0.8011)])).toHaveLength(
+      1,
+    );
+  });
+
+  it("US-028 AC-20 (SCAR-023): values that are not the helper's record, or lack a line or a name, give no warning", () => {
+    expect(
+      unsettled([
+        {d: 'move', want: 'full', line: 3, name: 'x.png'},
+        {...dec(1, 'move', 1, 'full', 1), line: 'x'},
+        {...dec(2, 'move', 1, 'full', 1), name: undefined},
+        {...dec(3, 'move', 1, 'full', 1), want: 'big'},
+        'text',
+        null,
+      ]),
+    ).toEqual([]);
+  });
+
+  it("US-028 AC-20: the code is in the warning registry with US-028 and in the manual's warnings table", () => {
+    const registry = readFileSync('docs/technical/warning-codes.md', 'utf8');
+    const row = registry
+      .split('\n')
+      .find((line) => line.startsWith('| `IMAGE_FIT_UNSETTLED` |'));
+    expect(row).toContain('US-028');
+    const manual = readFileSync('manual/warnings.md', 'utf8');
+    expect(manual).toMatch(/^\| `IMAGE_FIT_UNSETTLED` \|/m);
+    expect(manual).toMatch(/^\| `IMAGE_FIT_OFF` \| .*30 compiles/m);
   });
 });

@@ -61,7 +61,9 @@
   notice `An export is already running`. The lock is released when the export
   ends in any way (success, compile error, a failing worker, a thrown error).
 
-- **AC-3b (worker life cycle):** One worker per export; it is terminated when
+- **AC-3b (worker life cycle):** One worker per export (all its compiles run
+  in it: US-028 AC-19, amended 2026-12-03; a worker panic or crash starts a
+  new worker for the same compile once); it is terminated when
   the export ends, so that the memory of the compile (about 2.5 GB for the
   reference note, spike S7) is returned, and when the plugin is unloaded while
   a compile runs. Messages carry a request id; an answer with another id is

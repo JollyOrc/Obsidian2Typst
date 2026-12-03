@@ -179,7 +179,7 @@ describe('US-042 AC-7, AC-8: steps and warnings of a run', () => {
       'gaps',
       'warnings:0',
     ]);
-    expect(s.progress.stepsSeen[0]).toEqual({kind: 'compile', n: 1, limit: 8});
+    expect(s.progress.stepsSeen[0]).toEqual({kind: 'compile', n: 1, limit: 30});
     expect(s.progress.warningsSeen[0]).toEqual([w('LINK_UNRESOLVED', 3)]);
   });
 

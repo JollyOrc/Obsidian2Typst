@@ -1,7 +1,10 @@
 # US-028 — Images that stay with their text
 
 **Status:** Done (AC-1 to AC-13: M18 passed 2026-10-29; amendment #116,
-AC-14 to AC-18, decisions 14 to 17 and A to F: M20 passed 2026-11-03)
+AC-14 to AC-18, decisions 14 to 17 and A to F: M20 passed 2026-11-03);
+amendment of 2026-12-03 (plugin review PR-63: AC-19 to AC-21, AC-15 and
+AC-16 amended, decisions G to J): approved 2026-12-03 (owner: one worker
+reused for all compiles of an export); tests at step 2
 **Introduced:** v0.10.0 (planned; a new feature bumps the minor version)
 **Implemented:** v0.10.0 (test build `0.10.0-m18.1`, M18 passed 2026-10-29); amendment #116 in v0.11.1 (test build `0.11.1-m20.1`,
 M20 passed 2026-11-03)
@@ -147,6 +150,11 @@ Measured 2026-11-03 for #116 (scratch probes `bn/`; the bundled compiler):
   (`src/plugin/compiler/index.ts`, `start-worker.ts`); about 30 whole-book
   compiles each in a fresh process ran without one. Not measured: the time
   inside Obsidian (about 5 s per compile of the book in the probe).
+  *Measured again 2026-12-03 (Node worker threads, the book of that day):*
+  8 whole-book compiles in one worker ran, the 9th panicked; 31 compiles of
+  a 400-image generated note in one worker ran. A compile in a fresh worker
+  is cold (12.0 s for the book; about 12 s in Obsidian by the owner's
+  readout), one in a reused worker 0.7 to 3.5 s — hence AC-19.
 
 ---
 
@@ -366,12 +374,14 @@ was checked through the call that returns no warnings; measured at G2 with
 
 - **AC-15 (the export compiles until the layout settles; decision 14):**
   With the rule on (`images.minScale` below 100) and at least one image
-  written with `fit-flow`, the export compiles up to 8 times:
+  written with `fit-flow`, the export compiles up to 30 times (8 until
+  2026-12-03; decision J):
   1. Compile 1 is *seeded* with no hints (as today).
   2. A seeded compile that settles (Typst gives no `layout did not
-     converge` warning) is the result. A pinned compile is the result when
-     it settles and no image would decide otherwise (`d` equals `want`, and
-     for a shrink `r` and `wr` differ by at most 0.001).
+     converge` warning) is the result. A pinned compile that settles is the
+     result (amended 2026-12-03, AC-20: also when some images would decide
+     otherwise; until then only when none would: `d` equals `want`, and for a
+     shrink `r` and `wr` differ by at most 0.001).
   3. Else, when the compile was seeded and changed no decision against its
      hints, or it was pinned (and step 5 does not apply), the next compile
      is *pinned* to the decisions the images want (`want`, `wr`).
@@ -388,11 +398,13 @@ was checked through the call that returns no warnings; measured at G2 with
   with none — the result, 348 pages, the back notes on p. 348 with folio
   `339` and no header. A note that settles at compile 1 (the sample's
   `Book.md` at 70) is compiled once. The export's notice reads
-  `Compiling…` for compile 1 and `Compiling… (2 of up to 8)` from compile 2
-  on (decision D). The limit 8 is a constant (decision F). With the rule off, or no image
+  `Compiling…` for compile 1 and `Compiling… (2 of up to 30)` from compile 2
+  on (decision D). The limit 30 is a constant (decision F, amended by
+  decision J). With the rule off, or no image
   written with `fit-flow`, the export compiles once as today.
 
-- **AC-16 (the fallback; decisions 16, 17):** When compile 8 is not the
+- **AC-16 (the fallback; decisions 16, 17):** When compile 30 (8 until
+  2026-12-03) is not the
   result, or the loop ends early by step 5 of AC-15,
   the export converts the note again — the same note text that compile 1
   was converted from — with `images.minScale: 100` (no
@@ -401,7 +413,7 @@ was checked through the call that returns no warnings; measured at G2 with
   warnings of AC-5; if that compile does not settle either,
   `LAYOUT_NOT_SETTLED` as well. Its notice is `Compiling…` (a new compile,
   not a ninth try). The export command always hands the run this second
-  conversion; a run given none keeps compile 8 and reports
+  conversion; a run given none keeps its last compile (8, now 30) and reports
   `LAYOUT_NOT_SETTLED`. Examples (measured): the private book at 100
   settles at once (360 pages, the back notes on p. 360, folio `351`, no
   header); the generated notes at 100 settle 24 of 24. With the limit set to
@@ -442,6 +454,77 @@ was checked through the call that returns no warnings; measured at G2 with
   run.
 
 ---
+
+*Amendment of 2026-12-03 (plugin review WP-7, PR-63).* Measured before it
+(the private book read-only, numbers only; generated notes; the harness
+outside the repository): the book's export took 9 compiles and about 2
+minutes in Obsidian (the owner's readout) and wrote `IMAGE_FIT_OFF`. In Node
+worker threads the book's compile 1 took 11.7 s and each later compile in
+the same worker 0.7 to 3.5 s; a compile in a fresh worker 12.0 s. The book:
+seeded compiles 1 to 5 stop changing (decisions changed 18, 14, 5, 0) but do
+not settle; pinned compile 6 settles with 12 images wanting otherwise,
+pinned 7 with 9 others, so the loop of AC-15 never ends. Generated notes
+(AC-18's helper, A5, facing pages, 70) settle *seeded*, about 7 compiles per
+100 images: 60 images (seeds 1 to 12) at 4 to 6, 200 images (seeds 1 to 3)
+at 12, 14 and 17, 400 images at 23, 27 and 31; facing pages off and 50 the
+same at 200 and 400 images (over 8); at 100 all at compile 1. **Not
+measured:** the times and the panic point inside Obsidian (SCAR-045: the
+owner chose to check them at the manual check, decision G); the memory of a
+reused worker; a generated note that settles pinned with images wanting
+otherwise (none of 81 notes did).
+
+- **AC-19 (one worker per export; decisions G, H):** An export runs all
+  its compiles — the loop of AC-15, the fallback of AC-16 and the A4
+  encounter sheet of US-036 — in one worker, started at its first compile
+  and terminated when the export ends in any way (US-007 AC-3b; the lock of
+  AC-3). The next export starts a new worker, so no file of one export is
+  visible in the next. The preview (US-012) and the compiler check (US-007
+  AC-9) compile once each, as today. When a compile fails with a worker
+  panic (Typst's `unreachable`, #107) or a worker crash, the export
+  terminates that worker, starts a new one and runs the same compile once
+  more; a second failure of the same compile fails the export as US-007
+  AC-3b says. A Typst error in the document (US-007 AC-4) is not retried.
+  Rule 7: a retried compile gets the same text and gives the same output.
+  Example (measured in Node worker threads): the book's loop in one worker
+  — compile 1 11.7 s, compiles 2 to 8 0.7 to 3.5 s; the worker panicked at
+  its 9th compile, a new worker took 12.0 s and the loop went on. A
+  400-image generated note ran 31 compiles in one worker without a panic.
+
+- **AC-20 (the first settled pinned compile is the result; decision I):**
+  Step 2 of AC-15 takes a pinned compile that settles as the result, also
+  when some images would decide otherwise. Each such image is reported once,
+  at its source line, with `IMAGE_FIT_UNSETTLED`, besides the `IMAGE_FLOATED`
+  or `IMAGE_MOVED` of AC-5 for what it is:
+  - `IMAGE_FIT_UNSETTLED`  `Image "map.png" was kept <as it is> so that the layout settles; on its own it would <rather> (line 12)`
+
+  with `<as it is>` and `<rather>` from the image's `d` and `want`:
+  `full` "at full size after its text" / "stand at full size after its
+  text"; `shrink` "shrunk to 80 % after its text" / "be shrunk to 54 % after
+  its text" (the ratio as a whole percent); `float` "at the top of the next
+  page" / "go to the top of the next page"; `move` "on the next page" / "move
+  to the next page". Example (the private book, measured): pinned compile 6
+  settles; 12 images are reported, e.g. one kept `move` that wants `full`:
+  `Image "<name>" was kept on the next page so that the layout settles; on
+  its own it would stand at full size after its text (line <n>)`. A seeded
+  compile that settles has no such image (it decided every image itself).
+  In strict mode it is reported and never stops the export (as decision 8).
+  The written `.typ` is the pinned compile's, so it compiles alone to the
+  same pages (AC-17). Step 5 of AC-15 (a pinned compile that does not
+  settle while every image wants its decision) still falls back at once.
+
+- **AC-21 (tests; SCAR-019, SCAR-030, SCAR-031):** The choice of the next
+  compile stays a pure function with the compile passed in: scripted
+  results for a settled pinned compile with 0, 1 and 12 images wanting
+  otherwise (result; 0, 1, 12 warnings with their texts for each of the four
+  `d` and `want`), a panic at compile 1, at a pinned compile, at the
+  fallback and at the sheet (one retry each in a new worker; the result as
+  without the panic), a second panic (the export fails), a Typst error (no
+  retry), a cancel while a worker is reused. With the real compiler:
+  generated notes of 200 images (seeds 1 to 3) settle at 12, 14, 17 at 70
+  with facing pages, and the minScale values of AC-12; one worker per
+  export (counted), terminated once at the end; time limits measured under
+  a full run (31 compiles of a 400-image note: about 25 s alone; at the
+  limit 30 that note falls back, decision J).
 
 ## Decisions (answered 2026-10-28; 6 to 8 on 2026-10-29)
 
@@ -576,7 +659,7 @@ was checked through the call that returns no warnings; measured at G2 with
 A. **The two new warnings' texts** (AC-14, AC-16). *Decided: as proposed
    (`LAYOUT_NOT_SETTLED` confirmed after G2).*
    - `LAYOUT_NOT_SETTLED`  `The layout did not settle; page numbers, running headers and image places may be wrong`
-   - `IMAGE_FIT_OFF`  `Image fit did not settle the layout in 8 compiles; exported without it (images.minScale 100)`
+   - `IMAGE_FIT_OFF`  `Image fit did not settle the layout in 30 compiles; exported without it (images.minScale 100)` (8 until 2026-12-03, decision J)
 B. **Typst's other warnings** (AC-14). *Decided: not in this story; added to
    backlog #110 (error mapping).* Measured: they are returned
    (`template.typ:24: unknown font family: …`). Proposed was: report each as
@@ -591,6 +674,29 @@ E. **Strict mode** (US-006). *Decided: as proposed* — reported, never
    stopping (as decision 8).
 F. **The limit** (AC-15). *Decided: a constant 8.*
 ---
+
+## Decisions G to J (amendment of 2026-12-03; answered 2026-12-03)
+
+G. **Where the speed is checked** (SCAR-045). *Decided: at the manual
+   check after the code* (owner: no spike build before the story). Proposed
+   was a test build with a per-compile log before G1.
+H. **When a new worker starts** (AC-19). *Decided: after a panic or crash
+   only*, the same compile once more. Alternative: also after a fixed number
+   of compiles (never sees a panic, pays a cold start of about 12 s on long
+   runs).
+I. **A settled pinned compile with images wanting otherwise** (AC-20).
+   *Decided: it is the result; one `IMAGE_FIT_UNSETTLED` per image.*
+   Measured and not chosen: freezing an image after it flipped once (the
+   book settled at compile 10 with 9 images unsettled instead of compile 6
+   with 12; with the limit 8 it would not finish); stopping early (no image
+   fit, as today). Alternatives for the report: one summary warning; none.
+J. **The limit** (AC-15, amends F). *Decided: a constant 30*, deterministic
+   (rule 7; a time budget would depend on the machine). Covers the measured
+   generated notes up to about 380 images (about 7 compiles per 100 images):
+   of the three 400-image notes two settle within 30 (23, 27), the third
+   needs 31 and falls back (AC-16). Found at step 2; the owner kept 30 and
+   had this wording corrected (2026-12-03). Alternatives: 32 (covers every
+   measured note); grow with the image count; keep 8.
 
 ## Notes
 
@@ -628,3 +734,4 @@ F. **The limit** (AC-15). *Decided: a constant 8.*
 - [#118](https://github.com/JollyOrc/Obsidian2Typst/issues/118) — The compiler reports whether Typst settled; the preview counts it (plugin)
 - [#119](https://github.com/JollyOrc/Obsidian2Typst/issues/119) — The export compiles until the layout settles, else falls back to 100 (plugin)
 - [#120](https://github.com/JollyOrc/Obsidian2Typst/issues/120) — The settle tests with the real compiler, documents, test build and M20
+- Amendment of 2026-12-03 (plugin review PR-63): tickets at step 3

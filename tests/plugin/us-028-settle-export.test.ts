@@ -1,6 +1,6 @@
 // US-028 AC-14 to AC-16 (amendment #116) — the plugin side of a layout that
 // settles: the export compiles until the layout settles (seeded, then
-// pinned, at most 8 compiles), then falls back to the note at
+// pinned, at most 30 compiles since 2026-12-03), then falls back to the note at
 // `images.minScale: 100`; the warnings `LAYOUT_NOT_SETTLED` and
 // `IMAGE_FIT_OFF`; the worker reads Typst's warnings from its world; the
 // preview counts the non-convergence of its one compile. Fake host and fake
@@ -34,7 +34,7 @@ const FALLBACK_TYP = '#set page()\nBody at 100.\n';
 const NOT_SETTLED =
   'The layout did not settle; page numbers, running headers and image places may be wrong';
 const FIT_OFF =
-  'Image fit did not settle the layout in 8 compiles; exported without it (images.minScale 100)';
+  'Image fit did not settle the layout in 30 compiles; exported without it (images.minScale 100)';
 
 /** A decision as the helper writes it (AC-17). */
 const dec = (n: number, d: string, r = 1, want = d, wr = r) => ({
@@ -174,8 +174,8 @@ describe('US-028 AC-15 the export compiles until the layout settles', () => {
     expect(host.bytes.get('/out/run1/Rules.pdf')).toEqual(PDF(3));
     expect(host.notices.filter((n) => n.startsWith('Compiling'))).toEqual([
       'Compiling',
-      'Compiling (2 of up to 8)',
-      'Compiling (3 of up to 8)',
+      'Compiling (2 of up to 30)',
+      'Compiling (3 of up to 30)',
     ]);
     // AC-5: the fit warnings are those of the result
     expect(report(host)).toContain('IMAGE_MOVED');
@@ -183,14 +183,14 @@ describe('US-028 AC-15 the export compiles until the layout settles', () => {
     expect(report(host)).not.toContain('LAYOUT_NOT_SETTLED');
   });
 
-  it('US-028 AC-15: a seeded compile that changes nothing switches to pinned compiles to the wants, until one settles with every want met', async () => {
+  it('US-028 AC-15: a seeded compile that changes nothing switches to pinned compiles to the wants, until one settles', async () => {
     const host = new FakeHost();
     const {compiler, sources} = scripted([
       {settled: false, fitDecisions: [dec(1, 'float')]},
       // the same decision again: a cycle
       {settled: false, fitDecisions: [dec(1, 'float', 1, 'full', 1)]},
-      // pinned to full; settles, but the image wants a shrink
-      {settled: true, fitDecisions: [dec(1, 'full', 1, 'shrink', 0.9)]},
+      // pinned to full; does not settle, the image wants a shrink
+      {settled: false, fitDecisions: [dec(1, 'full', 1, 'shrink', 0.9)]},
       // pinned to the shrink: settles, nothing wants otherwise
       {settled: true, fitDecisions: [dec(1, 'shrink', 0.9)]},
     ]);
@@ -204,6 +204,7 @@ describe('US-028 AC-15 the export compiles until the layout settles', () => {
     );
     expect(host.text.get('/out/run1/Rules.typ')).toBe(sources[3]);
     expect(report(host)).not.toContain('LAYOUT_NOT_SETTLED');
+    expect(report(host)).not.toContain('IMAGE_FIT_UNSETTLED');
   });
 
   it('US-028 AC-15 guard: without fit-flow (no hints lines) the export compiles once, also when the layout does not settle, and reports it (AC-14)', async () => {
@@ -237,6 +238,100 @@ describe('US-028 AC-15 the export compiles until the layout settles', () => {
   });
 });
 
+describe('US-028 AC-20 a settled pinned compile is the result (amendment of 2026-12-03)', () => {
+  /** Compiles 1 and 2 seeded and unchanged, so compile 3 is pinned. */
+  const toPinned = (): Scripted[] => [
+    {settled: false, fitDecisions: [dec(1, 'move'), dec(2, 'float')]},
+    {settled: false, fitDecisions: [dec(1, 'move'), dec(2, 'float')]},
+  ];
+  const UNSETTLED_1 =
+    'Image "img1.png" was kept on the next page so that the layout settles; on its own it would stand at full size after its text';
+
+  it('US-028 AC-20: a pinned compile that settles with an image wanting otherwise is the result: written, no fallback, one IMAGE_FIT_UNSETTLED at its line besides IMAGE_MOVED', async () => {
+    const host = new FakeHost();
+    const {compiler, sources} = scripted([
+      ...toPinned(),
+      {
+        settled: true,
+        fitDecisions: [dec(1, 'move', 1, 'full', 1), dec(2, 'float')],
+      },
+      {settled: true},
+    ]);
+    const {fallback, calls} = fallbackNote();
+    const result = await runExport(options(host, compiler, {fallback}));
+    expect(result).toEqual({status: 'exported'});
+    expect(sources).toHaveLength(3);
+    expect(sources[2]).toContain('#let o2t-fit-pinned = true');
+    expect(calls).toEqual([]);
+    // AC-17: the written .typ is the pinned compile's, with its PDF
+    expect(host.text.get('/out/run1/Rules.typ')).toBe(sources[2]);
+    expect(host.bytes.get('/out/run1/Rules.pdf')).toEqual(PDF(3));
+    const text = report(host);
+    expect(text).toContain(UNSETTLED_1);
+    expect(text.split('IMAGE_FIT_UNSETTLED')).toHaveLength(2);
+    expect(text).toContain('IMAGE_MOVED');
+    expect(text).toContain('IMAGE_FLOATED');
+    expect(text).not.toContain('IMAGE_FIT_OFF');
+    expect(text).not.toContain('LAYOUT_NOT_SETTLED');
+  });
+
+  it('US-028 AC-20: twelve images wanting otherwise give twelve warnings', async () => {
+    const host = new FakeHost();
+    const twelve = Array.from({length: 12}, (_, i) =>
+      dec(i + 1, 'move', 1, 'full', 1),
+    );
+    const {compiler, sources} = scripted([
+      ...toPinned(),
+      {settled: true, fitDecisions: twelve},
+    ]);
+    await runExport(options(host, compiler));
+    expect(sources).toHaveLength(3);
+    expect(report(host).split('IMAGE_FIT_UNSETTLED')).toHaveLength(13);
+  });
+
+  it('US-028 AC-20: a seeded compile that settles gives no IMAGE_FIT_UNSETTLED, even with a record whose want differs', async () => {
+    const host = new FakeHost();
+    const {compiler, sources} = scripted([
+      {settled: true, fitDecisions: [dec(1, 'move', 1, 'full', 1)]},
+    ]);
+    await runExport(options(host, compiler));
+    expect(sources).toHaveLength(1);
+    expect(report(host)).toContain('IMAGE_MOVED');
+    expect(report(host)).not.toContain('IMAGE_FIT_UNSETTLED');
+  });
+
+  it('US-028 AC-20 (decision E): strict mode reports IMAGE_FIT_UNSETTLED and still writes the PDF', async () => {
+    const host = new FakeHost();
+    const {compiler} = scripted([
+      ...toPinned(),
+      {settled: true, fitDecisions: [dec(1, 'move', 1, 'full', 1)]},
+    ]);
+    const result = await runExport(
+      options(host, compiler, {
+        settings: {...DEFAULT_WARNING_SETTINGS, strictMode: true},
+      }),
+    );
+    expect(result).toEqual({status: 'exported'});
+    expect(host.bytes.get('/out/run1/Rules.pdf')).toEqual(PDF(3));
+    expect(report(host)).toContain(UNSETTLED_1);
+  });
+
+  it('US-028 AC-20, AC-15 step 5: a pinned compile that does not settle while every image wants its decision still falls back at once', async () => {
+    const host = new FakeHost();
+    const {compiler, sources} = scripted([
+      ...toPinned(),
+      {settled: false, fitDecisions: [dec(1, 'move'), dec(2, 'float')]},
+      {settled: true},
+    ]);
+    const {fallback, calls} = fallbackNote();
+    await runExport(options(host, compiler, {fallback}));
+    expect(sources).toHaveLength(4);
+    expect(calls).toEqual([1]);
+    expect(report(host)).toContain('IMAGE_FIT_OFF');
+    expect(report(host)).not.toContain('IMAGE_FIT_UNSETTLED');
+  });
+});
+
 describe('US-028 AC-16 the fallback', () => {
   const never = (n: number): Scripted[] =>
     Array.from({length: n}, (_, i) => ({
@@ -244,29 +339,29 @@ describe('US-028 AC-16 the fallback', () => {
       fitDecisions: [dec(1, i % 2 === 0 ? 'float' : 'move')],
     }));
 
-  it('US-028 AC-16: after 8 compiles that do not settle, the note at 100 is compiled once and written; IMAGE_FIT_OFF instead of the fit warnings', async () => {
+  it('US-028 AC-16: after 30 compiles that do not settle, the note at 100 is compiled once and written; IMAGE_FIT_OFF instead of the fit warnings', async () => {
     const host = new FakeHost();
-    const {compiler, sources} = scripted([...never(8), {settled: true}]);
+    const {compiler, sources} = scripted([...never(30), {settled: true}]);
     const {fallback, calls} = fallbackNote();
     const result = await runExport(options(host, compiler, {fallback}));
     expect(result).toEqual({status: 'exported'});
-    expect(sources).toHaveLength(9);
+    expect(sources).toHaveLength(31);
     expect(calls).toEqual([1]);
-    expect(sources[8]).toBe(FALLBACK_TYP);
+    expect(sources[30]).toBe(FALLBACK_TYP);
     expect(host.text.get('/out/run1/Rules.typ')).toBe(FALLBACK_TYP);
-    expect(host.bytes.get('/out/run1/Rules.pdf')).toEqual(PDF(9));
+    expect(host.bytes.get('/out/run1/Rules.pdf')).toEqual(PDF(31));
     const text = report(host);
     expect(text).toContain('IMAGE_FIT_OFF');
     expect(text).toContain(FIT_OFF);
     expect(text).not.toContain('IMAGE_FLOATED');
     expect(text).not.toContain('IMAGE_MOVED');
     expect(text).not.toContain('LAYOUT_NOT_SETTLED');
-    expect(host.notices.filter((n) => n.startsWith('Compiling'))).toHaveLength(
-      9,
-    );
+    const steps = host.notices.filter((n) => n.startsWith('Compiling'));
+    expect(steps).toHaveLength(31);
+    expect(steps[29]).toBe('Compiling (30 of up to 30)');
   });
 
-  it('US-028 AC-15 step 5, AC-16 (decision 17): a stuck pinned compile falls back at once, not after compile 8', async () => {
+  it('US-028 AC-15 step 5, AC-16 (decision 17): a stuck pinned compile falls back at once, not after compile 30', async () => {
     const host = new FakeHost();
     const {compiler, sources} = scripted([
       {settled: false, fitDecisions: [dec(1, 'float')]},
@@ -286,7 +381,7 @@ describe('US-028 AC-16 the fallback', () => {
 
   it('US-028 AC-16: when the note at 100 does not settle either, LAYOUT_NOT_SETTLED as well', async () => {
     const host = new FakeHost();
-    const {compiler} = scripted([...never(8), {settled: false}]);
+    const {compiler} = scripted([...never(30), {settled: false}]);
     const {fallback} = fallbackNote();
     await runExport(options(host, compiler, {fallback}));
     expect(report(host)).toContain('IMAGE_FIT_OFF');
@@ -309,7 +404,7 @@ describe('US-028 AC-16 the fallback', () => {
 
   it('US-028 AC-16 (decision E): strict mode reports IMAGE_FIT_OFF and LAYOUT_NOT_SETTLED and still writes the PDF', async () => {
     const host = new FakeHost();
-    const {compiler} = scripted([...never(8), {settled: false}]);
+    const {compiler} = scripted([...never(30), {settled: false}]);
     const {fallback} = fallbackNote();
     const result = await runExport(
       options(host, compiler, {
@@ -318,26 +413,26 @@ describe('US-028 AC-16 the fallback', () => {
       }),
     );
     expect(result).toEqual({status: 'exported'});
-    expect(host.bytes.get('/out/run1/Rules.pdf')).toEqual(PDF(9));
+    expect(host.bytes.get('/out/run1/Rules.pdf')).toEqual(PDF(31));
     expect(report(host)).toContain('IMAGE_FIT_OFF');
   });
 
-  it('US-028 AC-16 (mutant found): a fallback that cannot convert (null) keeps compile 8: LAYOUT_NOT_SETTLED, no IMAGE_FIT_OFF', async () => {
+  it('US-028 AC-16 (mutant found): a fallback that cannot convert (null) keeps compile 30: LAYOUT_NOT_SETTLED, no IMAGE_FIT_OFF', async () => {
     const host = new FakeHost();
-    const {compiler, sources} = scripted(never(8));
+    const {compiler, sources} = scripted(never(30));
     await runExport(options(host, compiler, {fallback: async () => null}));
-    expect(sources).toHaveLength(8);
-    expect(host.text.get('/out/run1/Rules.typ')).toBe(sources[7]);
+    expect(sources).toHaveLength(30);
+    expect(host.text.get('/out/run1/Rules.typ')).toBe(sources[29]);
     expect(report(host)).toContain('LAYOUT_NOT_SETTLED');
     expect(report(host)).not.toContain('IMAGE_FIT_OFF');
   });
 
   it('US-028 AC-16: without a fallback (none given) the last compile is kept and LAYOUT_NOT_SETTLED is reported', async () => {
     const host = new FakeHost();
-    const {compiler, sources} = scripted(never(8));
+    const {compiler, sources} = scripted(never(30));
     await runExport(options(host, compiler));
-    expect(sources).toHaveLength(8);
-    expect(host.text.get('/out/run1/Rules.typ')).toBe(sources[7]);
+    expect(sources).toHaveLength(30);
+    expect(host.text.get('/out/run1/Rules.typ')).toBe(sources[29]);
     expect(report(host)).toContain('LAYOUT_NOT_SETTLED');
   });
 });
