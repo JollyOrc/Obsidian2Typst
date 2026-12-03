@@ -108,7 +108,7 @@ import {
 } from './settings/data';
 
 export default class Obsidian2TypstPlugin extends Plugin {
-  /** The compile service; one worker per compile (US-007 AC-3b). */
+  /** The compile service: a worker per single compile, one per export session (US-007 AC-3b, US-028 AC-19). */
   readonly compiler: TypstCompiler & VectorCompiler = createTypstCompiler({
     createWorker: startWorker,
     compilerWasm: embeddedCompilerWasm,

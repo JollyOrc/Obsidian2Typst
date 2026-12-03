@@ -299,6 +299,26 @@ describe('US-028 AC-19 a panic or crash: one retry in a new worker', () => {
     session.end();
     expect(terminated(p.workers)).toEqual([1]);
   });
+
+  it('US-028 AC-19, US-007 AC-3b: end() during a session compile ends it with "the compile was cancelled", terminates the worker once and starts no new one (added at G4 of #206)', async () => {
+    const p = pool([{settled: true}, 'hold']);
+    const session = sessionOf(p.compiler);
+    await session.compile(request('one'));
+    const running = session.compile(request('two'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    session.end();
+    const result = await running;
+    expect(result).toEqual({
+      ok: false,
+      kind: 'worker',
+      error: `${FAILED}the compile was cancelled`,
+    });
+    expect(p.workers).toHaveLength(1);
+    expect(terminated(p.workers)).toEqual([1]);
+    const after = await session.compile(request('three'));
+    expect(after.ok).toBe(false);
+    expect(p.workers).toHaveLength(1);
+  });
 });
 
 class Host implements RunExportHost {
