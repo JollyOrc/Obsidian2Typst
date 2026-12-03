@@ -1,9 +1,8 @@
 # US-047 — Fit feedback ("needs N %") and a picture alone on its page grows
 
-**Status:** Ready (2026-12-03; tickets #208–#210); amendment Ready (G2
-2026-12-03: tests for AC-17 to AC-19, ticket #211)
-**Introduced:** 0.21.0 (planned)
-**Implemented:** —
+**Status:** Done (M39 + book run passed 2026-12-03; released 0.21.0)
+**Introduced:** 0.21.0
+**Implemented:** 0.21.0 (#208–#211)
 **Supersedes:** — (amends the warning texts of US-028 AC-5 and US-032 AC-5;
 extends US-031 AC-7a growth to the run-on page)
 
