@@ -36,6 +36,7 @@ import {
 import {tmpdir} from 'node:os';
 import {basename, join} from 'node:path';
 import {crc32, deflateRawSync} from 'node:zlib';
+import {releaseProblems} from './shared/release-checks.mjs';
 
 /** The files of a release, in the order they go into the zip. */
 export const RELEASE_FILES = [
@@ -56,54 +57,16 @@ const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
  * the release notes (for trying the script on a test build).
  */
 export function checkRelease(root, {testBuild = false} = {}) {
-  const problems = [];
-  const manifest = readJson(join(root, 'manifest.json'));
-  const pkg = readJson(join(root, 'package.json'));
-  const versions = readJson(join(root, 'versions.json'));
-  const version = String(manifest.version);
-  if (pkg.version !== version) {
-    problems.push(
-      `package.json has version ${pkg.version}, manifest.json ${version}`,
-    );
-  }
-  const release = /^\d+\.\d+\.\d+$/.test(version);
-  if (
-    !release &&
-    !(testBuild && /^\d+\.\d+\.\d+-[a-z0-9]+\.\d+$/.test(version))
-  ) {
-    problems.push(
-      `version ${version} is not a release (x.y.z); set it before building`,
-    );
-  }
-  const base = version.replace(/-.*$/, '');
-  if (versions[base] !== manifest.minAppVersion) {
-    problems.push(
-      `versions.json does not map ${base} to ${manifest.minAppVersion}`,
-    );
-  }
-  if (!testBuild) {
-    const notes = join(root, 'releases', `v${base}.md`);
-    if (!existsSync(notes)) {
-      problems.push(`releases/v${base}.md is missing`);
-    } else if (
-      !/^\*\*Release date:\*\* \d{4}-\d{2}-\d{2}\s*$/m.test(
-        readFileSync(notes, 'utf8'),
-      )
-    ) {
-      problems.push(`releases/v${base}.md has no release date`);
-    }
-    const table = join(root, 'releases', 'RELEASES.md');
-    if (
-      !existsSync(table) ||
-      !readFileSync(table, 'utf8').includes(`| v${base} |`)
-    ) {
-      problems.push(`releases/RELEASES.md does not list v${base}`);
-    }
-  }
+  // the shared rules (#204): build/shared/release-checks.mjs, a copy of scars' tools/release-checks.mjs
+  const problems = releaseProblems(root, {testBuild});
   if (problems.length > 0) {
     throw new Error(`Not ready to release:\n- ${problems.join('\n- ')}`);
   }
-  return {version, minAppVersion: manifest.minAppVersion};
+  const manifest = readJson(join(root, 'manifest.json'));
+  return {
+    version: String(manifest.version),
+    minAppVersion: manifest.minAppVersion,
+  };
 }
 
 /** A DOS date and time: 1980-01-01 00:00, so the zip does not depend on when it is made. */

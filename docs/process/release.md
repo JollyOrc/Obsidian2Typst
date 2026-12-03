@@ -29,7 +29,10 @@ Moved from `CLAUDE.md` on 2026-11-01, unchanged.
    `artefact-v<x.y.z>.zip` of those five (the same files give the same
    zip), `SHA256SUMS.txt` and `notes.md`. `node build/release.mjs` alone
    builds from the working tree without the gate, for a try;
-   `--test-build` accepts a test build's version.
+   `--test-build` accepts a test build's version (`x.y.z-mN.N`). The version
+   and notes rules are shared with Game Card Creator: `build/shared/release-checks.mjs`
+   is a byte-identical copy of scars' `tools/release-checks.mjs` (#204); change the
+   master and copy it, never the copy alone.
 6. Create an annotated tag `x.y.z` on the release commit and push the
    branch and the tag.
 7. Publish with the `gh release create …` command the script prints (all

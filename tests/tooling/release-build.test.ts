@@ -28,13 +28,16 @@ function tree(
     versions?: Record<string, string>;
     notes?: string | null;
     table?: boolean;
+    noMinAppVersion?: boolean;
   } = {},
 ): string {
   const dir = mkdtempSync(join(tmpdir(), 'o2t-rel-'));
   const base = version.replace(/-.*$/, '');
   writeFileSync(
     join(dir, 'manifest.json'),
-    JSON.stringify({version, minAppVersion: '1.5.0'}),
+    JSON.stringify(
+      over.noMinAppVersion ? {version} : {version, minAppVersion: '1.5.0'},
+    ),
   );
   writeFileSync(
     join(dir, 'package.json'),
@@ -117,6 +120,21 @@ describe('the release build: checks before building', () => {
         testBuild: true,
       }).version,
     ).toBe('0.12.0-m21.2');
+  });
+
+  // WP-4 PR-30 (2026-12-03): the shared rules of scars/tools/release-checks.mjs
+  it('refuses a test build that is not x.y.z-mN.N, also with --test-build', () => {
+    expect(() =>
+      checkRelease(tree('0.12.0-goto.1', {notes: null, table: false}), {
+        testBuild: true,
+      }),
+    ).toThrow(/0\.12\.0-goto\.1 is not a release/);
+  });
+
+  it('refuses a manifest without minAppVersion and names it', () => {
+    expect(() => checkRelease(tree('0.12.0', {noMinAppVersion: true}))).toThrow(
+      /manifest\.json has no minAppVersion/,
+    );
   });
 
   it('this repository is consistent: a release or a test build of the mapped version', () => {
