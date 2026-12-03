@@ -1,6 +1,7 @@
 // US-008 AC-2, AC-4, AC-13: reads a preset note (YAML frontmatter) and checks
 // every field. The `yaml` package gives the lines of errors (decided by the
 // user on 2026-10-17). Pure core: the parser does no I/O.
+import {HEX_COLOUR, isLength} from '../values';
 import {LineCounter, isMap, isNode, isScalar, isSeq, parseDocument} from 'yaml';
 import {
   FONT_ROLES,
@@ -67,7 +68,6 @@ export const NUMBERING_NOTICE = CORE_STRINGS.presets.numbering;
 const NOT_A_MAPPING =
   'Frontmatter must contain settings written as name: value';
 const FENCE = /^---[ \t]*$/;
-const COLOUR = /^#[0-9a-fA-F]{6}$/;
 /** US-016 AC-7: a callout style name. */
 const STYLE_NAME = /^[a-z0-9][a-z0-9_-]*$/;
 
@@ -106,10 +106,6 @@ function isHeadingLevel(value: unknown): value is number {
     value >= 1 &&
     value <= 6
   );
-}
-
-function isLength(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }
 
 /** Checks one group of numbers or flags; wrong values become problems. */
@@ -490,7 +486,7 @@ function readColour(
   if (value === undefined) return undefined;
   if (
     typeof value === 'string' &&
-    (COLOUR.test(value) || (orNone && value === 'none'))
+    (HEX_COLOUR.test(value) || (orNone && value === 'none'))
   ) {
     return value;
   }
@@ -1362,7 +1358,7 @@ function readFields(
   const out: PresetFields = {};
   const colour = read(input, 'highlightColor');
   if (colour !== undefined) {
-    if (typeof colour === 'string' && COLOUR.test(colour)) {
+    if (typeof colour === 'string' && HEX_COLOUR.test(colour)) {
       out.highlightColor = colour;
     } else {
       problems.push({

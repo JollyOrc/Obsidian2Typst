@@ -507,16 +507,13 @@ describe('US-020 AC-1, AC-9 every entry point goes through the actions (SCAR-017
     });
   const plugin = files('src/plugin');
 
-  it('US-020 AC-1: exportNoteAt( or exportCurrentNote( of export-command and openStylePanel( are called only from src/plugin/actions.ts', () => {
+  it('US-020 AC-1: exportNoteAt( of export-command and openStylePanel( are called only from src/plugin/actions.ts', () => {
     const callers = (call: RegExp, home: string) =>
       plugin.filter(
         (file) => file !== home && call.test(readFileSync(file, 'utf8')),
       );
     expect(
-      callers(
-        /\b(exportNoteAt|exportCurrentNote)\(/,
-        join('src', 'plugin', 'export-command.ts'),
-      ),
+      callers(/\bexportNoteAt\(/, join('src', 'plugin', 'export-command.ts')),
     ).toEqual([join('src', 'plugin', 'actions.ts')]);
     expect(
       callers(

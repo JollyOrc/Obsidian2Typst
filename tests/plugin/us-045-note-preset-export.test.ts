@@ -5,10 +5,10 @@
 // (its page line, SCAR-015), not from the decision alone. Names are invented
 // (SCAR-035). Source of truth: docs/user-stories/US-045-note-preset.md.
 // Red until US-045 is implemented (G2, 2026-11-26).
+import {exportCurrentNote} from '../support/export-open-note';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {BUILTIN_PRESET_TEXTS} from '../../src/core/presets';
 import {
-  exportCurrentNote,
   exportNoteWithDialog,
   type ExportRequest,
 } from '../../src/plugin/export-command';

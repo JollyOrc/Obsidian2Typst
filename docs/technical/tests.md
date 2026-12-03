@@ -905,3 +905,13 @@ a PDF without one; `us-041-band-marks-pdf` compiles twice 1.1 s apart (raw bytes
   copies compared) is the control project's check. Amended with AC-4: US-038 AC-16 and its tests
   (`us-038-one-place`, `us-038-details-processor`), `us-035-preview` AC-1 — the name is the
   constant. Mutant: a literal back in the details registration fails 3 tests.
+
+## One definition each; code only tests used (#200, #201; 2026-12-03)
+
+`tests/tooling/one-definition.test.ts`, 9 tests: `isLength` (0 and 18.5 yes;
+-0.1, NaN, Infinity and `'18'` no), `HEX_COLOUR` (`#rrggbb` either case; not
+short, not without `#`, not with a trailing space), `MM_PER_INCH` 25.4, and
+source checks that each is defined only in `src/core/values.ts`; that
+`worker-core.ts` parses the document's lists in one place; that
+`exportCurrentNote` (now `tests/support/export-open-note.ts`) and
+`SHEET_BOX_COUNTS` are not in `src`. Gate: unit 2974 (+9), integration 724.

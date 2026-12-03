@@ -1,6 +1,7 @@
 // US-015: the conversion pipeline. One note in, the Typst text, the assets to
 // copy, the warnings and the line map out. Pure: no Obsidian, Node, or I/O
 // imports; the vault is only read through the injected `AssetIndex`.
+import {HEX_COLOUR} from '../values';
 import {createAssetResolver, extensionOf, readImageSize} from '../assets';
 import {
   EmitContext,
@@ -380,7 +381,7 @@ function checkSettings(settings: ConvertSettings): void {
     throw new TypeError('The settings need the page geometry (page)');
   }
   const color = settings.highlightColor ?? DEFAULT_HIGHLIGHT_COLOR;
-  if (!/^#[0-9a-fA-F]{6}$/.test(color)) {
+  if (!HEX_COLOUR.test(color)) {
     throw new TypeError(
       `The highlight colour must be written #rrggbb, not ${JSON.stringify(color)}`,
     );

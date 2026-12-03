@@ -16,7 +16,7 @@ import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {createTypstCompiler} from '../../src/plugin/compiler';
 import {createDiskWriter} from '../../src/plugin/disk-writer';
-import {exportCurrentNote} from '../../src/plugin/export-command';
+import {exportCurrentNote} from '../support/export-open-note';
 import {createFontSet} from '../../src/plugin/fonts';
 import {createPresetStore} from '../../src/plugin/presets/store';
 import {

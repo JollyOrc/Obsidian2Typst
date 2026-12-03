@@ -7,16 +7,14 @@
 // effective `page.facingPages` to the run. Fake compiler and host; the
 // compiled PDF is the story's AC-1 example (Typst's form).
 // Source of truth: docs/user-stories/US-037-facing-pages-open-as-spreads.md.
+import {exportCurrentNote} from '../support/export-open-note';
 import {describe, expect, it} from 'vitest';
 import type {CompileRequest, CompileResult} from '../../src/core/compile';
 import {FIT_HINT_LINES} from '../../src/core/emit';
 import type {Warning} from '../../src/core/emit';
 import {BUILTIN_PRESET_TEXTS} from '../../src/core/presets';
 import type {TypstCompiler} from '../../src/plugin/compiler';
-import {
-  exportCurrentNote,
-  type ExportRequest,
-} from '../../src/plugin/export-command';
+import {type ExportRequest} from '../../src/plugin/export-command';
 import {createPresetStore} from '../../src/plugin/presets/store';
 import {
   createExportLock,

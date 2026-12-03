@@ -1,5 +1,6 @@
 // US-009: page geometry, validation, and the `#set page(...)` line.
 // Pure core: no Obsidian or I/O imports. All lengths are millimetres.
+import {isLength} from '../values';
 
 export interface Margins {
   top: number;
@@ -195,10 +196,6 @@ function round2(n: number): number {
 /** `18.5` -> `18.5mm`, `18` -> `18mm`, `18.456` -> `18.46mm` (US-009 AC-7). */
 export function formatMm(n: number): string {
   return `${round2(n)}mm`;
-}
-
-function isLength(n: number): boolean {
-  return Number.isFinite(n) && n >= 0;
 }
 
 const TRIM_MISSING: PageSetupError = {

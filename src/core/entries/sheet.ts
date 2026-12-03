@@ -33,9 +33,6 @@ export const SHEET_BUILTINS = Object.freeze({
   }),
 });
 
-/** US-036 AC-1: the box counts a sheet row may have. */
-export const SHEET_BOX_COUNTS: readonly number[] = [15, 30, 45];
-
 /**
  * US-036 AC-5, AC-6, AC-8: the measured geometry. A4: margins 12 mm (sides,
  * top) and 10 mm (bottom), rows 91 mm in two columns 4 mm apart, box column

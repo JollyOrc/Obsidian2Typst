@@ -5,14 +5,12 @@
 // conversion and to the export run. The real compiler is used in
 // tests/integration/us-010-fonts-pdf.test.ts. Source of truth:
 // docs/user-stories/US-010-fonts.md.
+import {exportCurrentNote} from '../support/export-open-note';
 import {describe, expect, it} from 'vitest';
 import {createFontCatalog, type FaceInfo} from '../../src/core/fonts';
 import {BUILTIN_PRESET_TEXTS} from '../../src/core/presets';
 import {createTypstCompiler} from '../../src/plugin/compiler';
-import {
-  exportCurrentNote,
-  type ExportRequest,
-} from '../../src/plugin/export-command';
+import {type ExportRequest} from '../../src/plugin/export-command';
 import {createFontSet, type FontSet} from '../../src/plugin/fonts';
 import {createPresetStore} from '../../src/plugin/presets/store';
 import {

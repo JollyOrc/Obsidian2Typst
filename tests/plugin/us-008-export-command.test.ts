@@ -4,13 +4,11 @@
 // over a fake vault; the compiler and the disk are not involved (plugin logic;
 // the real run in Obsidian is the manual check M3). Source of truth:
 // docs/user-stories/US-008-presets-and-settings.md.
+import {exportCurrentNote} from '../support/export-open-note';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {IMAGE_SIZE_READ_BYTES} from '../../src/core/assets';
 import {BUILTIN_PRESET_TEXTS} from '../../src/core/presets';
-import {
-  exportCurrentNote,
-  type ExportRequest,
-} from '../../src/plugin/export-command';
+import {type ExportRequest} from '../../src/plugin/export-command';
 import {createPresetStore} from '../../src/plugin/presets/store';
 import {
   DEFAULT_PLUGIN_DATA,

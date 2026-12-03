@@ -83,6 +83,24 @@ interface QueryCompiler {
   ): Promise<T>;
 }
 
+/** The world `readLayoutFacts` queries (US-028 AC-5). */
+type QueryWorld = Parameters<Parameters<QueryCompiler['runWithWorld']>[1]>[0];
+
+/**
+ * #200 (US-028 AC-5, US-032 AC-10, US-034 AC-2): the values the document
+ * recorded under `label` (`query` by the label, field `value`), parsed when
+ * typst.ts gives them as text. A list, or null for anything else. Throws what
+ * the query or the parse throws; each caller decides what it loses then.
+ */
+async function queryList(
+  world: QueryWorld,
+  label: string,
+): Promise<unknown[] | null> {
+  const out = await world.query({selector: `<${label}>`, field: 'value'});
+  const values: unknown = typeof out === 'string' ? JSON.parse(out) : out;
+  return Array.isArray(values) ? values : null;
+}
+
 /** What the world says after a compile (US-028 AC-5, AC-14). */
 export interface LayoutFacts {
   /** False when Typst warned that the layout did not converge. */
@@ -133,15 +151,7 @@ export async function readLayoutFacts(
       // US-032 AC-10: the entries' facts, when the document places entries.
       if (entries) {
         try {
-          const read = async (label: string): Promise<unknown[] | null> => {
-            const out = await world.query({
-              selector: `<${label}>`,
-              field: 'value',
-            });
-            const values: unknown =
-              typeof out === 'string' ? JSON.parse(out) : out;
-            return Array.isArray(values) ? values : null;
-          };
+          const read = (label: string) => queryList(world, label);
           const places = await read('o2t-entry');
           const ends = await read('o2t-entry-end');
           const sections = await read('o2t-section');
@@ -160,25 +170,16 @@ export async function readLayoutFacts(
       // US-034 AC-2: the drawn widths, when a helper that records them is in.
       if (images) {
         try {
-          const out = await world.query({
-            selector: `<${IMAGE_FACT_LABEL}>`,
-            field: 'value',
-          });
-          const values: unknown =
-            typeof out === 'string' ? JSON.parse(out) : out;
-          if (Array.isArray(values)) facts.images = values;
+          const values = await queryList(world, IMAGE_FACT_LABEL);
+          if (values !== null) facts.images = values;
         } catch {
           // no facts, no IMAGE_LOW_DPI
         }
       }
       if (!decisions) return facts;
       try {
-        const out = await world.query({
-          selector: `<${FIT_DECISION_LABEL}>`,
-          field: 'value',
-        });
-        const values: unknown = typeof out === 'string' ? JSON.parse(out) : out;
-        if (Array.isArray(values)) facts.fitDecisions = values;
+        const values = await queryList(world, FIT_DECISION_LABEL);
+        if (values !== null) facts.fitDecisions = values;
       } catch {
         // AC-5: no decisions, no warning.
       }

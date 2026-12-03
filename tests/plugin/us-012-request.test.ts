@@ -2,14 +2,12 @@
 // is written, assets are read into memory under their export paths, images are
 // made smaller only here, and the Typst text is the text the export writes.
 // Source of truth: docs/user-stories/US-012-style-preview-panel.md.
+import {exportCurrentNote} from '../support/export-open-note';
 import {readFileSync, readdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {describe, expect, it} from 'vitest';
 import {BUILTIN_PRESET_TEXTS} from '../../src/core/presets';
-import {
-  exportCurrentNote,
-  type ExportRequest,
-} from '../../src/plugin/export-command';
+import {type ExportRequest} from '../../src/plugin/export-command';
 import {compileFonts} from '../../src/plugin/compile-fonts';
 import {prepareNote, type PrepareDeps} from '../../src/plugin/prepare-note';
 import {

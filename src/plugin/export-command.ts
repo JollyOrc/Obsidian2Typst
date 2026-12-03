@@ -96,16 +96,6 @@ export interface ExportCommandDeps {
   notice(text: string): void;
 }
 
-/**
- * US-008 AC-15: the command "Export current note": the export of the open
- * note ({@link exportNoteAt} with the active path).
- */
-export function exportCurrentNote(
-  deps: ExportCommandDeps,
-): Promise<{status: CommandStatus} | ExportResult> {
-  return exportNoteAt(deps, deps.notes.activePath());
-}
-
 /** US-042 AC-11: a refusal reads as a sentence (a full stop at its end). */
 const sentence = (text: string): string =>
   /[.!?]$/.test(text) ? text : `${text}.`;

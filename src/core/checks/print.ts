@@ -2,6 +2,7 @@
 // AC-3). Pure: no Obsidian, Node, or I/O imports. The drawn widths come from
 // the compile's `<o2t-image>` facts and the conversion's fixed-width images;
 // the pixel widths from the image files' headers.
+import {MM_PER_INCH} from '../values';
 import {extensionOf} from '../assets';
 import {readImageSize} from '../assets/image-size';
 import type {ImageFact, Warning} from '../emit';
@@ -53,7 +54,7 @@ export function lowDpiWarnings(
   for (const [file, widthMm] of widest) {
     const pixels = pixelWidths[file];
     if (pixels === undefined) continue;
-    const dpi = pixels / (widthMm / 25.4);
+    const dpi = pixels / (widthMm / MM_PER_INCH);
     if (Math.round(dpi) >= minDpi) continue;
     out.push({
       code: 'IMAGE_LOW_DPI',

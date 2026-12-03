@@ -4,6 +4,7 @@
 //
 // Transforms used (shared-utility register): escapeMarkup (caption and
 // placeholder text), typstString (paths; US-028 the name as written).
+import {MM_PER_INCH} from '../values';
 import {
   extensionOf,
   SUPPORTED_IMAGE_EXTENSIONS,
@@ -390,7 +391,7 @@ export function emitImage(
     return place(`fit-image(${path})`);
   }
   // US-034 AC-2: the width written is the width drawn (1 px = 0.75 pt).
-  ctx.fixedImage(found, (size.width * 0.75 * 25.4) / 72);
+  ctx.fixedImage(found, (size.width * 0.75 * MM_PER_INCH) / 72);
   const dimensions = [`width: ${points(size.width)}`];
   if (size.height !== null) dimensions.push(`height: ${points(size.height)}`);
   return place(`image(${path}, ${dimensions.join(', ')})`);
