@@ -62,7 +62,7 @@ describe('US-024 AC-8 the sample vault in the scratch vault', () => {
   it('US-024 AC-8: `npm run install:scratch` installs the sample vault as Sample/', () => {
     const script = readFileSync('build/install-scratch.mjs', 'utf8');
     expect(script).toMatch(
-      /installSample\(\{\s*from: join\(root, 'tests\/fixtures\/sample'\),\s*to: join\(root, 'spikes\/typst-wasm\/scratch-vault\/Sample'\),?\s*\}\)/,
+      /installSample\(\{\s*from: join\(root, 'tests\/fixtures\/sample'\),\s*to: join\(vault, 'Sample'\),?\s*\}\)/,
     );
   });
 

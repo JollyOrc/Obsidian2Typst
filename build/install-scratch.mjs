@@ -12,6 +12,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import {homedir} from 'node:os';
 import {dirname, join, relative} from 'node:path';
 import {buildPlugin} from './build-plugin.mjs';
 
@@ -84,16 +85,17 @@ export function installSample({from, to}) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const root = join(import.meta.dirname, '..');
   await buildPlugin({outfile: join(root, 'main.js'), logLevel: 'warning'});
-  const to = join(
-    root,
-    'spikes/typst-wasm/scratch-vault/.obsidian/plugins/obsidian2typst',
-  );
+  // #199: the scratch vault lives outside the repository.
+  const vault =
+    process.env.O2T_SCRATCH_VAULT ??
+    join(homedir(), 'Documents', 'Scratch', 'Obsidian2Typst', 'scratch-vault');
+  const to = join(vault, '.obsidian/plugins/obsidian2typst');
   const result = installBuild({from: root, to});
   console.log(`Installed version ${result.version} into ${to}`);
   console.log(`main.js sha256 ${result.checksum}`);
   const sample = installSample({
     from: join(root, 'tests/fixtures/sample'),
-    to: join(root, 'spikes/typst-wasm/scratch-vault/Sample'),
+    to: join(vault, 'Sample'),
   });
   console.log(`Installed the sample vault (${sample.files} files) as Sample/`);
 }
