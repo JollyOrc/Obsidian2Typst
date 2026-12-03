@@ -989,3 +989,23 @@ only by the AC-17 line check (no caption and no negative room in the
 real-compiler sweeps). Gate: unit 3032 passed, 7 failed (5 US-047 #209, 2
 state-directory — one an older ledger entry without a SCAR id), integration
 735 passed, 10 failed (US-047 #209/#210).
+
+### #209 — entries: why an entry ran on, with the needed scale (G4, 2026-12-03)
+
+`src/core/emit/breaks.ts` (`o2t-entries`): `grow()` records the needed scale
+on its fallback (`floor(100 × (free − credit) / picture)` against the slot at
+100); `pform` searches 5 % steps below `min-scale` (to 10, then 10) when the
+columns are over; `fin` writes `textLines` (the text alone longer than the
+layout's own pages, which wins), else `runOn: "image"`, `need`, `min`
+(landscape) or `need`, `min` (portrait). `src/core/entries/report.ts`:
+`overflowText` builds the AC-5 to AC-8 texts; text-only layouts and
+`full-image` keep the US-032 text. Green: `us-047-fit-feedback` AC-5 to AC-8,
+AC-13 (7 + 3 added at G4), `us-047-lone-picture-pdf` "AC-5 to AC-7" (3 + 2
+added at G4), US-031/US-032 tests unchanged. Added at G4 after the first
+mutation round (5 of 11 survived): an entry need of 10 and 9; text-only and
+`full-image` facts with the new fields; text alone over a run-on; the AC-5
+promise with a credit; the AC-6 promise read from `colFits` (at the need the
+columns fit, at the next step up they do not — the stacked form may then be
+chosen, so the overflow itself is not the check). Second round: 11 of 11
+caught. Gate: unit 3041 passed, 1 failed (the older ledger entry without a
+SCAR id), integration 740 passed, 7 failed (US-047 #210).

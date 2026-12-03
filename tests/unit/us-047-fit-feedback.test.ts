@@ -221,6 +221,70 @@ describe('US-047 AC-5 to AC-8 entries: run-on, columns over, text alone', () => 
     ]);
   });
 
+  it('US-047 AC-5, AC-6 (SCAR-019, G4 #209): a need of exactly 10 is still a number; 9 is not', () => {
+    const one = (need: number, runOn?: 'image'): string =>
+      texts(
+        entryWarnings(
+          [P('Reed Cat', 'page-landscape', 4)],
+          [E('Reed Cat', 5, {overflowLines: 3, need, min: 70, runOn})],
+        ),
+      )[0] ?? '';
+    expect(one(10, 'image')).toBe(
+      'ENTRY_OVERFLOW "Reed Cat": page-landscape, the illustration runs on to its own page. It needs 10 % to fit; minScale for this run is 70 %.',
+    );
+    expect(one(10)).toBe(
+      'ENTRY_OVERFLOW "Reed Cat": page-landscape, about 3 lines over. It needs 10 % to fit; minScale for this run is 70 %.',
+    );
+    expect(one(9, 'image')).toBe(
+      'ENTRY_OVERFLOW "Reed Cat": page-landscape, the illustration runs on to its own page. It does not fit there at any allowed scale (10–100 %).',
+    );
+  });
+
+  it('US-047 AC-7 (G4 #209): text-only layouts and full-image keep the US-032 text even when a fact carries the new fields', () => {
+    const extra = {runOn: 'image' as const, need: 40, min: 70, textLines: 2};
+    expect(
+      texts(
+        entryWarnings(
+          [
+            P('Fen Hare', 'page-text', 4),
+            P('Mire Toad', 'spread-text', 6),
+            P('Bog Wight', 'full-image', 10),
+          ],
+          [
+            E('Fen Hare', 5, {overflowLines: 4, ...extra}),
+            E('Mire Toad', 8, {overflowLines: 5, ...extra}),
+            E('Bog Wight', 12, {overflowLines: 3, ...extra}),
+          ],
+        ),
+      ),
+    ).toEqual([
+      'ENTRY_OVERFLOW "Fen Hare": page-text, about 4 lines over',
+      'ENTRY_OVERFLOW "Mire Toad": spread-text, about 5 lines over',
+      'ENTRY_OVERFLOW "Bog Wight": full-image, about 3 lines over',
+    ]);
+  });
+
+  it('US-047 AC-7 (G4 #209): the text alone wins over a run-on illustration (no percentage)', () => {
+    expect(
+      texts(
+        entryWarnings(
+          [P('Cave Wyrm', 'spread-landscape', 6)],
+          [
+            E('Cave Wyrm', 9, {
+              overflowLines: 40,
+              textLines: 6,
+              runOn: 'image',
+              need: 30,
+              min: 70,
+            }),
+          ],
+        ),
+      ),
+    ).toEqual([
+      'ENTRY_OVERFLOW "Cave Wyrm": spread-landscape, the text alone runs over by about 6 lines.',
+    ]);
+  });
+
   it("US-047 AC-13: an end fact without the new fields (an older engine) gives today's text", () => {
     expect(
       texts(

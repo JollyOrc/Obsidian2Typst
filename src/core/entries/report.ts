@@ -26,6 +26,59 @@ export interface EntryEndFact {
   overflowLines?: number;
   rightEmpty?: number;
   partnerMoved?: string;
+  /** US-047 AC-5, AC-13: the landscape illustration ran on to its own page. */
+  runOn?: string;
+  /** US-047 AC-5, AC-6, AC-13: the needed scale, whole %, rounded down. */
+  need?: number;
+  /** US-047 AC-5, AC-6, AC-13: the run's `entries.image.minScale`, whole %. */
+  min?: number;
+  /** US-047 AC-7, AC-13: the lines the text alone runs over. */
+  textLines?: number;
+}
+
+/**
+ * US-047 AC-5 to AC-7: the layouts with an illustration slot; text-only
+ * layouts and `full-image` keep the US-032 text.
+ */
+const SLOT_LAYOUTS = new Set([
+  'page-landscape',
+  'page-portrait',
+  'spread-landscape',
+  'spread-portrait',
+]);
+
+/**
+ * US-047 | AC-5 to AC-8, AC-13 (#209): the `ENTRY_OVERFLOW` message after
+ * the heading. A slot layout whose text alone runs over (`textLines`) says
+ * so, without a percentage; a run-on illustration (`runOn: "image"`) is
+ * named instead of "lines over"; portrait columns over keep "about N lines
+ * over"; both add the needed scale when `need` and `min` are whole numbers
+ * (under 10: no allowed scale fits). The partner ending closes the first
+ * sentence. Facts without the new fields, text-only layouts and
+ * `full-image` give the US-032 text.
+ */
+function overflowText(
+  layout: string,
+  end: EntryEndFact,
+  over: number,
+  moved: string,
+): string {
+  const today = `${layout}, about ${over} lines over${moved}`;
+  if (!SLOT_LAYOUTS.has(layout)) return today;
+  const {textLines, runOn, need, min} = end;
+  if (Number.isInteger(textLines) && (textLines as number) > 0) {
+    return `${layout}, the text alone runs over by about ${String(textLines)} lines${moved}.`;
+  }
+  if (!Number.isInteger(need) || !Number.isInteger(min)) return today;
+  const scale =
+    (need as number) < 10
+      ? 'It does not fit there at any allowed scale (10–100 %).'
+      : `It needs ${String(need)} % to fit; minScale for this run is ${String(min)} %.`;
+  const first =
+    runOn === 'image'
+      ? `${layout}, the illustration runs on to its own page${moved}`
+      : today;
+  return `${first}. ${scale}`;
 }
 
 /** US-032 AC-9: the layouts whose right page can stay empty. */
@@ -42,7 +95,8 @@ const SPREADS_WITH_TEXT = new Set([
  * - `ENTRY_LAYOUT_CONFLICT "<h>": <asked> → <used> (<reason>)` for a replaced
  *   layout, else `ENTRY_AUTO "<h>": <layout>` for a chosen one;
  * - `ENTRY_OVERFLOW "<h>": <layout>, about <N> lines over` (with
- *   `(partner "<p>" moved)`);
+ *   `(partner "<p>" moved)`); US-047 AC-5 to AC-8 name a run-on
+ *   illustration, portrait columns over or the text alone (`overflowText`);
  * - `ENTRY_SPREAD_EMPTY "<h>": <layout>, right page <P> % empty – consider an
  *   illustration or trimming` when `emptyWarn` is above 0 and the right page
  *   of a spread with text is at least that empty.
@@ -90,7 +144,7 @@ export function entryLayoutWarnings(
           : ` (partner "${end.partnerMoved}" moved)`;
       add(
         'ENTRY_OVERFLOW',
-        `${name}: ${place.layout}, about ${over} lines over${moved}`,
+        `${name}: ${overflowText(place.layout, end, over, moved)}`,
         line,
       );
     }

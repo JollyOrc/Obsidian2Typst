@@ -309,7 +309,17 @@ export function entriesLayoutHelper(bandSize: string): string {
     let col-w = cf(if sc == none { min-scale } else { sc }).w
     let stack-fits = stack-w >= min-w
     let form = if not text { "stacked" } else if sc != none and stack-fits { if stack-w > col-w { "stacked" } else { "columns" } } else if stack-fits { "stacked" } else { "columns" }
-    (form: form, scale: if sc == none { min-scale } else { sc }, over: form == "columns" and sc == none, colW: col-w / 1mm, stackW: stack-w / 1mm, minW: min-w / 1mm, colFits: sc != none, text: text)
+    let over = form == "columns" and sc == none
+    // US-047 AC-6 (#209): when the columns are over, the largest step below
+    // min-scale (5 % steps down to 10, then 10) at which they would fit; 0
+    // when none does (the report then says no allowed scale fits).
+    let need = if over {
+      let low = range(min-scale - 5, 9, step: -5)
+      if min-scale > 10 and (low.len() == 0 or low.last() != 10) { low.push(10) }
+      let f = low.find(s => col-h(s) <= h)
+      if f == none { 0 } else { f }
+    } else { none }
+    (form: form, scale: if sc == none { min-scale } else { sc }, over: over, colW: col-w / 1mm, stackW: stack-w / 1mm, minW: min-w / 1mm, colFits: sc != none, text: text, need: need)
   }
   let es = es.map(e => if e.orient == "portrait" and e.layout in ("auto", "page-portrait", "spread-portrait") {
     e + (pp: (page: pform(e, e.blocks, portrait-slot(e)), spread: pform(e, e.blocks.slice(split(e).k), th)))
@@ -379,6 +389,22 @@ export function entriesLayoutHelper(bandSize: string): string {
     if size == "spread" and l != "full-image" {
       d.insert("rightEmpty", if p > own { 0 } else if p < own { 100 } else { calc.max(0, calc.round((1 - y / th) * 100)) })
     }
+    // US-047 AC-5 to AC-7, AC-13 (#209): why a slot layout ran on. The text
+    // alone longer than the layout's own pages wins (textLines, no
+    // percentage); else a landscape illustration that ran on (runOn, need,
+    // min) or portrait columns over (need, min).
+    if slot(l) and p > own {
+      let pages = if size == "spread" { 2 } else { 1 }
+      let t = hgt(whole(e))
+      if t > pages * th { d.insert("textLines", calc.max(1, calc.round((t - pages * th) / lh))) }
+      else if l.ends-with("landscape") {
+        let n = state(grow-key(e) + "-need", none).get()
+        if n != none { d.insert("runOn", "image"); d.insert("need", n); d.insert("min", min-scale) }
+      } else {
+        let q = pp(e, l).need
+        if q != none { d.insert("need", q); d.insert("min", min-scale) }
+      }
+    }
     if partner != none { d.insert("partnerMoved", partner) }
     [#metadata(d) <o2t-entry-end>]
   }
@@ -389,16 +415,24 @@ export function entriesLayoutHelper(bandSize: string): string {
   // picture follows at the slot's size (today's rule: the next page). The
   // end fact goes right after the picture, so the space below it counts as
   // unused (US-032 AC-9). Measured as approach S, spike-entry-wrap.md.
-  let grow(e, slot, end, gap) = {
+  // US-047 AC-5 (#209): on the fallback the needed scale is recorded: the
+  // largest whole percentage of the slot at 100 (full) whose picture and
+  // credit fit the free space, floor(100 × (free − credit) / picture).
+  let grow(e, slot, full, end, gap) = {
     if gap { v(1em) }
     let flag = state(grow-key(e), false)
+    let pic = full.w * e.img.h / e.img.w
+    let cap = full.h - pic
     block(height: 1fr, width: 100%, above: 0pt, below: 0pt, layout(size => {
       if size.height >= slot.h {
         let g = o2t-fitted(e.img, tw, size.height)
         v((size.height - g.h) / 2)
         align(center, g.body)
         end
-      } else { flag.update(true) }
+      } else {
+        flag.update(true)
+        state(grow-key(e) + "-need", none).update(calc.max(0, calc.floor(100 * (size.height - cap) / pic)))
+      }
     }))
     context if flag.get() { align(center, slot.body); end }
   }
@@ -407,7 +441,7 @@ export function entriesLayoutHelper(bandSize: string): string {
     let sc = if s == none { 100 } else { s }
     if l == "page-landscape" {
       whole(e)
-      grow(e, o2t-fitted(e.img, tw, th * 0.4, scale: sc), fin(e, l, "page", partner), true)
+      grow(e, o2t-fitted(e.img, tw, th * 0.4, scale: sc), o2t-fitted(e.img, tw, th * 0.4), fin(e, l, "page", partner), true)
     } else if l == "page-portrait" and pp(e, l).form == "stacked" {
       e.head
       parbreak()
@@ -427,7 +461,7 @@ export function entriesLayoutHelper(bandSize: string): string {
       let alone = hgt(whole(e)) <= th
       whole(e)
       if alone { pagebreak() }
-      grow(e, o2t-fitted(e.img, tw, th / 2, scale: s), fin(e, l, "spread", none), not alone)
+      grow(e, o2t-fitted(e.img, tw, th / 2, scale: s), o2t-fitted(e.img, tw, th / 2), fin(e, l, "spread", none), not alone)
       ended = true
     } else if l == "full-image" {
       // US-032 AC-6: never shrunk; text that does not fit the left page

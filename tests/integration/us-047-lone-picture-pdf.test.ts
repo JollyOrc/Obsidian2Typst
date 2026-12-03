@@ -460,6 +460,74 @@ describe('US-047 AC-5 to AC-7 the report from the real facts', () => {
   );
 
   it(
+    'US-047 AC-5, AC-11 (SCAR-021, G4 #209): with a credit the number keeps its promise too — the credit counts against the free space',
+    async () => {
+      const build = (n: number) =>
+        chapter(
+          e(
+            'Glass Mantis',
+            'spread-landscape',
+            n,
+            'l-wide.png',
+            'Drawn by R. Ward',
+          ),
+        );
+      let checked = 0;
+      for (let n = 8; n <= 48 && checked === 0; n += 2) {
+        const run = await compile(build(n));
+        const end = endOf(run.c, 'Glass Mantis');
+        if (end.runOn !== 'image' || (end.need ?? 0) < 10) continue;
+        const at = await compile(build(n), {minScale: end.need ?? 0});
+        expect(
+          endOf(at.c, 'Glass Mantis').runOn,
+          `n = ${n} at ${end.need}`,
+        ).toBeUndefined();
+        const above = await compile(build(n), {minScale: (end.need ?? 0) + 1});
+        expect(
+          endOf(above.c, 'Glass Mantis').runOn,
+          `n = ${n} at ${(end.need ?? 0) + 1}`,
+        ).toBe('image');
+        checked++;
+      }
+      expect(checked, 'a credited case with need ≥ 10 reached (SCAR-023)').toBe(
+        1,
+      );
+    },
+    SWEEP,
+  );
+
+  it(
+    'US-047 AC-6 (SCAR-021, G4 #209): the portrait need is the largest 5 % step that fits — at the need the columns fit (colFits); at the next step up they do not (the stacked form may then be chosen, so only the columns are checked)',
+    async () => {
+      const build = (n: number) =>
+        chapter(e('Marsh Owl', 'page-portrait', n, 'l-tall.png'));
+      let checked = 0;
+      for (let n = 4; n <= 40 && checked === 0; n++) {
+        const run = await compile(build(n));
+        const end = endOf(run.c, 'Marsh Owl');
+        const need = end.need ?? 0;
+        if (end.textLines !== undefined || end.runOn !== undefined) continue;
+        if (need < 15 || need + 5 > 70) continue;
+        const at = await compile(build(n), {minScale: need});
+        expect(placeOf(at.c, 'Marsh Owl').colFits, `n = ${n} at ${need}`).toBe(
+          true,
+        );
+        const above = await compile(build(n), {minScale: need + 5});
+        expect(
+          placeOf(above.c, 'Marsh Owl').colFits,
+          `n = ${n} at ${need + 5}`,
+        ).toBe(false);
+        checked++;
+      }
+      expect(
+        checked,
+        'a columns-over case with 15 ≤ need ≤ 65 reached (SCAR-023)',
+      ).toBe(1);
+    },
+    SWEEP,
+  );
+
+  it(
     'US-047 AC-6, AC-7, AC-15.7: portrait columns over give "about N lines over" with a need; an entry whose text alone runs over gives no percentage',
     async () => {
       // Portrait: one paragraph at a time, so the narrow window where the
