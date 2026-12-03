@@ -131,7 +131,10 @@
     (`{ok: true, pdf}` or `{ok: false, error}`).
   - `plugin/compiler` : `TypstCompiler.compile(request)` runs the compiler. The
     real one talks to a worker (`WorkerLike`: `postMessage`, `terminate`,
-    `onmessage`, `onerror`), one worker per call (AC-3b); the answers are `ready`, `compiled`,
+    `onmessage`, `onerror`), one worker per call; an export's compiles run in
+    one worker of `TypstCompiler.session()` (`compile`, `end`; one retry in a
+    new worker after a panic or crash; AC-3b, US-028 AC-19, 2026-12-03); the
+    answers are `ready`, `compiled`,
     `compile-error` (the compiler's raw text) and `failed` (a worker problem),
     each with the request id. The worker's logic
     (`createWorkerCore`) is a plain function over `postMessage`, so the tests

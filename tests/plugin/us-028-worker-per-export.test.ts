@@ -66,12 +66,21 @@ type Answer =
 function pool(answers: Answer[] = [], afterAnswer?: (n: number) => void) {
   const workers: ScriptedWorker[] = [];
   const compiles: {worker: number; source: string; file: string}[] = [];
+  /** At each word-gap scan: how often each other worker was terminated. */
+  const scans: number[][] = [];
   let wasmReads = 0;
   const make = (): ScriptedWorker => {
     const index = workers.length;
     const worker = new ScriptedWorker((message, w) => {
       if (message['type'] === 'init') {
         w.emit({type: 'ready', id: message['id']});
+        return;
+      }
+      if (message['type'] === 'scan') {
+        scans.push(
+          workers.filter((other) => other !== w).map((o) => o.terminated),
+        );
+        w.emit({type: 'scan-result', id: message['id'], warnings: []});
         return;
       }
       if (message['type'] !== 'compile') return;
@@ -112,7 +121,14 @@ function pool(answers: Answer[] = [], afterAnswer?: (n: number) => void) {
   });
   const inits = () =>
     workers.map((w) => w.received.filter((m) => m['type'] === 'init').length);
-  return {compiler, workers, compiles, inits, wasmReads: () => wasmReads};
+  return {
+    compiler,
+    workers,
+    compiles,
+    scans,
+    inits,
+    wasmReads: () => wasmReads,
+  };
 }
 
 /** A compile session of the compiler under test (red until the code). */
@@ -471,6 +487,14 @@ describe('US-028 AC-19 an export runs all its compiles in one worker', () => {
 });
 
 describe('US-028 AC-19 the worker is terminated once however the export ends', () => {
+  it('US-028 AC-19, US-034 AC-7: the compile worker is terminated once before the word-gap scan starts its own worker (added at G4 of #207)', async () => {
+    const {result, p} = await exported(SETTLES_PINNED, {maxWordGap: 3});
+    expect(result.status).toBe('exported');
+    expect(p.scans).toEqual([[1]]);
+    expect(p.inits()).toEqual([1, 0]);
+    expect(terminated(p.workers)).toEqual([1, 1]);
+  });
+
   it('US-028 AC-19: a Typst error: compile-error, one worker, terminated once, no retry', async () => {
     const {result, p} = await exported(['typst']);
     expect(result).toEqual({status: 'compile-error'});

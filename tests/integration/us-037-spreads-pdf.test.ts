@@ -86,12 +86,20 @@ async function exportBook(
   const converted = await convertBook(source, options);
   const base = bookCompiler();
   const compiled: Uint8Array[] = [];
+  const keep = (result: CompileResult): CompileResult => {
+    if (result.ok) compiled.push(result.pdf);
+    return result;
+  };
+  // US-028 AC-19: the export compiles in a session; both paths are watched.
   const compiler: TypstCompiler = {
     ...base,
-    compile: async (request): Promise<CompileResult> => {
-      const result = await base.compile(request);
-      if (result.ok) compiled.push(result.pdf);
-      return result;
+    compile: async (request) => keep(await base.compile(request)),
+    session: () => {
+      const session = base.session();
+      return {
+        compile: async (request) => keep(await session.compile(request)),
+        end: () => session.end(),
+      };
     },
   };
   const host = new MemoryHost();

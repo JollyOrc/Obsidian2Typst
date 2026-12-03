@@ -9,6 +9,7 @@ import {
   nextFitCompile,
   unsettledFitWarnings,
   withFitHints,
+  type CompileRequest,
   type CompileResult,
   type FitStep,
 } from '../core/compile';
@@ -153,7 +154,10 @@ export interface ExportResult {
  * passed on as they are known (the conversion's first); a cancel ends the
  * running compile (`compiler.dispose()`), nothing is written after it (what
  * was written before stays, P4), and the run ends `cancelled` with its
- * notice. The run never ends the progress: the command does.
+ * notice. The run never ends the progress: the command does. US-028 AC-19:
+ * the loop, the fallback and the sheet compile in one compile session (one
+ * worker), ended once after the sheet or however the run ends; a compiler
+ * without `session` compiles each request on its own.
  */
 export async function runExport(
   options: RunExportOptions,
@@ -169,6 +173,13 @@ export async function runExport(
   const stopListening =
     progress?.onCancel(() => options.compiler.dispose()) ?? (() => undefined);
   const cancelled = (): boolean => progress?.cancelled === true;
+  // US-028 AC-19: one worker for the export's compiles; it starts at the
+  // first compile, so a run that ends before compiling starts none.
+  const session = options.compiler.session?.() ?? null;
+  const compile = (request: CompileRequest): Promise<CompileResult> =>
+    session === null
+      ? options.compiler.compile(request)
+      : session.compile(request);
   try {
     const names = exportNames(options.noteName);
     // US-042 AC-8: the conversion's warnings first.
@@ -207,7 +218,7 @@ export async function runExport(
       const done = await compileSettled({
         typ: options.typ,
         compile: (source) =>
-          options.compiler.compile({
+          compile({
             file: names.typ,
             source,
             files,
@@ -299,7 +310,7 @@ export async function runExport(
           `${dir}/${names.sheetTyp}`,
           options.sheetTyp,
         );
-        const sheet = await options.compiler.compile({
+        const sheet = await compile({
           file: names.sheetTyp,
           source: options.sheetTyp,
           files,
@@ -314,6 +325,8 @@ export async function runExport(
           warnings.push(sheetFailedWarning(sheet.error));
         }
       }
+      // US-028 AC-19: the compiles are done; the worker goes before the scan.
+      session?.end();
       // US-034 AC-7, AC-8, AC-11: the word-gap scan of the last compile's
       // PDF, in a worker; export only, never stops it (decision 1).
       const maxWordGap = options.maxWordGap ?? ENTRY_BUILTINS.maxWordGap;
@@ -351,6 +364,7 @@ export async function runExport(
     }
     return {status: flow.aborted ? 'aborted' : status};
   } finally {
+    session?.end();
     stopListening();
     release();
   }

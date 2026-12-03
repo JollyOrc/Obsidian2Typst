@@ -40,8 +40,12 @@ const wasm = new Uint8Array(
 /** A real worker that counts the compiles posted to it (US-028 AC-19, AC-21). */
 class CountingWorker extends LoopbackWorker {
   compiles = 0;
+  /** An `init` was posted: a compile worker (the word-gap scan has none). */
+  inits = 0;
   override postMessage(message: unknown): void {
-    if ((message as {type?: string}).type === 'compile') this.compiles++;
+    const type = (message as {type?: string}).type;
+    if (type === 'compile') this.compiles++;
+    if (type === 'init') this.inits++;
     super.postMessage(message);
   }
 }
@@ -89,7 +93,10 @@ interface Exported {
   report: string;
   /** The compiles posted to the export's workers (AC-21: counted). */
   compiles: number;
-  /** The workers the export started, and how often each was terminated. */
+  /**
+   * The compile workers the export started, and how often each was
+   * terminated (the word-gap scan's own worker, US-034, is not counted).
+   */
   workers: number[];
   files: Record<string, Uint8Array>;
 }
@@ -147,7 +154,7 @@ async function exportBook(
     pages: pdf === undefined ? [] : readPdfPages(pdf),
     report: host.text.get('/out/export-warnings.md') ?? '',
     compiles: workers.reduce((sum, w) => sum + w.compiles, 0),
-    workers: workers.map((w) => w.terminated),
+    workers: workers.filter((w) => w.inits > 0).map((w) => w.terminated),
     files,
   };
 }
@@ -338,9 +345,9 @@ describe(
 
 describe(
   'US-028 AC-19, AC-21 longer notes settle in one worker (amendment of 2026-12-03)',
-  // SCAR-030: not yet measured under a full run (measured alone in Node
-  // worker threads 2026-12-03: 200 images about 7 to 12 s); set at G4
-  {timeout: 180_000},
+  // SCAR-030: 7.4 to 19.2 s per test under three full integration runs
+  // (2026-12-03, one worker per export); about 3 times the slowest
+  {timeout: 60_000},
   () => {
     // AC-21: generated notes of 200 images, A5, facing pages, 70 (measured
     // 2026-12-03, scratch sweep): seeds 1, 2, 3 settle seeded at 14, 12, 17
