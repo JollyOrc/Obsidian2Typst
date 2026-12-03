@@ -3,8 +3,8 @@
 **Status:** Done (AC-1 to AC-13: M18 passed 2026-10-29; amendment #116,
 AC-14 to AC-18, decisions 14 to 17 and A to F: M20 passed 2026-11-03);
 amendment of 2026-12-03 (plugin review PR-63: AC-19 to AC-21, AC-15 and
-AC-16 amended, decisions G to J): approved 2026-12-03 (owner: one worker
-reused for all compiles of an export); tests at step 2
+AC-16 amended, decisions G to J): Done — #205 to #207, M38 passed
+2026-12-03 (and the owner's book run), released in 0.20.0
 **Introduced:** v0.10.0 (planned; a new feature bumps the minor version)
 **Implemented:** v0.10.0 (test build `0.10.0-m18.1`, M18 passed 2026-10-29); amendment #116 in v0.11.1 (test build `0.11.1-m20.1`,
 M20 passed 2026-11-03)
