@@ -928,3 +928,64 @@ editor is only opened; a failure → a notice), `registerGoto` (one action
 `obsidian2typst-goto`; file and line; an invalid line → line 1; no file →
 nothing) and a source check that `onload` registers it. Mutation round: 5 of 5
 caught. Manual check M37. Gate: unit 2985 (+11), integration 724.
+
+## US-047 — fit feedback ("needs N %") and the lone run-on picture grows (G2, 2026-12-03)
+
+Red until US-047 is implemented; every red test fails because the feature
+is missing (no `need` field, today's sizes, today's texts), checked in the
+first run.
+
+- `tests/unit/us-047-fit-feedback.test.ts` (12): AC-1 the sentence on
+  `IMAGE_FLOATED`/`IMAGE_MOVED` (minScale 10, 50, 70, 99); AC-2 under 10 the
+  "any allowed scale" sentence (0, 6, 9 vs 10); AC-13 a record without
+  `need`, a non-whole `need`, no `min` → today's text; AC-5 run-on text
+  (spread-, page-landscape, under 10); AC-6 portrait columns over; AC-7
+  text alone; AC-7 text-only and `full-image` unchanged; AC-8 partner;
+  AC-13 an old end fact → today's text.
+- `tests/plugin/us-028-settle-export.test.ts` (+2): AC-4 the sentence from
+  the exported compile only, once; a pinned picture keeps
+  `IMAGE_FIT_UNSETTLED` unchanged, its `IMAGE_MOVED` carries the sentence.
+- `tests/integration/us-047-flow-need-pdf.test.ts` (6): AC-1, AC-15.5 the
+  sweep at minScale 70/50 facing on, 70 facing off — every float/move has a
+  whole `need` under `min`; the promise (at `need` it stays, at `need + 1`
+  it does not) on up to three cases per sweep; AC-2, AC-15.6 a need under 10
+  reached line by line; AC-3 a callout never floats, a move has its need;
+  AC-3 minScale 100: no record.
+- `tests/integration/us-047-lone-picture-pdf.test.ts` (11): AC-9, AC-15.1
+  spread-landscape run-on grows (width, height, centred both ways, alone);
+  AC-15.2 page-landscape facing off; AC-9 table (square 1200 px at minDpi
+  300 → 101.6 mm, at 0 → text width; 800 px and minDpi 2400 → today);
+  AC-11, AC-15.3 credit below, the pair centred; AC-15.4 last entry before
+  a non-entry heading; AC-12 against today (minDpi 2400): same pages,
+  layouts, end pages, other pictures' sizes; AC-12 today's growth keeps
+  ignoring minDpi (green: guard); AC-5, AC-13 the run-on fact and text;
+  AC-5 the promise (at `need` the picture stays on the spread, at
+  `need + 1` it runs on); AC-6, AC-7, AC-15.7 portrait sweep reaches both
+  forms, landscape text alone; AC-13 `w: 1600, h: 1200` and `min-dpi: 300`
+  in the converted text.
+- AC-14 (preview): the preview builds its warnings with the same functions
+  from the same records (`preview/controller.ts`, read) and converts with
+  the same pixel sizes (AC-13 test); no separate preview compile test.
+- AC-15.8 (settled export with a pinned picture): the plugin test above
+  (fake compiler); the real-compiler case is the book run at G4.
+- AC-16 (documentation): checked at G4 by reading.
+- Mutation checks (planted mistakes: rounding up, no cap, need from the
+  wrong compile, sentence on full-image): at G4, once the code exists.
+
+### #208 — flow pictures: the needed scale (G4, 2026-12-03)
+
+`src/core/emit/image.ts`: `fit-flow` writes `need` (`floor(100 × (room −
+cap(w)) / h)`, clamped at 0) and `min` (whole %) into every
+`<o2t-fit-decision>`; `fitDecisionWarnings` appends the sentence when both
+are whole numbers. Green: `us-047-fit-feedback` AC-1, AC-2, AC-13 (5),
+`us-028-settle-export` US-047 AC-4 (2), `us-047-flow-need-pdf` (6).
+`tests/unit/us-028-settle.test.ts` (US-028 AC-17) amended on the owner's
+choice: its verbatim record line gains `need`, `min`, and `need` is checked to
+come after the own-page correction. Mutation round: 9 of 9 caught (round up,
+no clamp, caption left out, need only on float/move, min as a ratio,
+threshold `<= 10`, no `min` check, need and min swapped, no sentence on
+moves); the clamp, the caption and the float/move-only mutants are caught
+only by the AC-17 line check (no caption and no negative room in the
+real-compiler sweeps). Gate: unit 3032 passed, 7 failed (5 US-047 #209, 2
+state-directory — one an older ledger entry without a SCAR id), integration
+735 passed, 10 failed (US-047 #209/#210).

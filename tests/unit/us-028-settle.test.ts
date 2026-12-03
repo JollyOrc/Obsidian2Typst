@@ -98,7 +98,9 @@ describe('US-028 AC-17 what is written', () => {
       '      let use = hint != none and (o2t-fit-pinned or not known)',
       '      let d = if use { hint.d } else { want }',
       '      let r = if use { hint.r } else { wr }',
-      '      [#metadata((d: d, line: line, name: name, key: key, r: r, want: want, wr: wr)) <o2t-fit-decision>]',
+      // US-047 AC-13 (#208): the record also carries need and min.
+      '      let need = calc.max(0, calc.floor(100 * (room - cap(w)) / h))',
+      '      [#metadata((d: d, line: line, name: name, key: key, r: r, want: want, wr: wr, need: need, min: int(calc.round(min * 100)))) <o2t-fit-decision>]',
       '      if d == "full" { fig(w) }',
       '      else if d == "shrink" { fig(w * r) }',
       '      else if d == "float" { place(top, float: true, clearance: 1em, [#fig(w) #label(str(at) + "-f")]) }',
@@ -108,6 +110,10 @@ describe('US-028 AC-17 what is written', () => {
     }
     // the decision is made after the room and its own-page correction (AC-3)
     expect(helper.indexOf('let want =')).toBeGreaterThan(
+      helper.indexOf('let own ='),
+    );
+    // US-047 AC-1: the need is taken from the same corrected room
+    expect(helper.indexOf('let need =')).toBeGreaterThan(
       helper.indexOf('let own ='),
     );
     // the old record-and-place lines are gone

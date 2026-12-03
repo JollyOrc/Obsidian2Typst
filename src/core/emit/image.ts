@@ -91,7 +91,12 @@ export {FIT_DECISION_LABEL, IMAGE_FACT_LABEL};
  * (Typst's first pass; seeded), else the wanted one. The record carries
  * `d`, `line`, `name` (AC-5) and `key`, `r`, `want`, `wr` (AC-15). Measured
  * 2026-11-03 (scratch probes `bn/`): seeded and pinned compiles reach the
- * fixed point; with no hints compile 1 gives today's pages.
+ * fixed point; with no hints compile 1 gives today's pages. * US-047 AC-1, AC-13 (#208): the record also carries `need`, the largest
+ * whole percentage at which the image would stay after its text,
+ * `floor(100 × (room − cap(w)) / h)` from the same `room`, `cap` and `h` the
+ * decision uses (clamped at 0, may be under 10), and `min`, the call's `min`
+ * as a whole percentage. Both are written on every record, whatever `d` is;
+ * the settle loop reads only its own named fields.
  */
 export const FIT_FLOW_HELPER = [
   '#let fit-flow(path, at, line, name, min: 0.7, sides: true, floats: true, reserve: 0pt, caption: none, width: auto, height: auto) = {',
@@ -124,7 +129,8 @@ export const FIT_FLOW_HELPER = [
   '      let use = hint != none and (o2t-fit-pinned or not known)',
   '      let d = if use { hint.d } else { want }',
   '      let r = if use { hint.r } else { wr }',
-  `      [#metadata((d: d, line: line, name: name, key: key, r: r, want: want, wr: wr)) <${FIT_DECISION_LABEL}>]`,
+  '      let need = calc.max(0, calc.floor(100 * (room - cap(w)) / h))',
+  `      [#metadata((d: d, line: line, name: name, key: key, r: r, want: want, wr: wr, need: need, min: int(calc.round(min * 100)))) <${FIT_DECISION_LABEL}>]`,
   `      [#metadata((file: path, widthMm: (if d == "shrink" { w * r } else { w }).to-absolute() / 1mm)) <${IMAGE_FACT_LABEL}>]`,
   '      if d == "full" { fig(w) }',
   '      else if d == "shrink" { fig(w * r) }',
@@ -151,7 +157,8 @@ export const FIT_HINT_LINES =
  * `move`, at the image's source line; `full`, `shrink` and any other `d`
  * give none. A value of another shape (not an object, or without a whole
  * `line` and a text `name`) is ignored: a foreign label or an older engine
- * never makes a warning up. The name is shown as the note writes it (decision 9).
+ * never makes a warning up. The name is shown as the note writes it (decision 9). * US-047 AC-1, AC-2 (#208): a record with a whole `need` and `min` adds the
+ * second sentence (`needSentence`).
  */
 export function fitDecisionWarnings(
   values: readonly unknown[],
@@ -170,18 +177,34 @@ export function fitDecisionWarnings(
     if (d === 'float') {
       out.push({
         code: 'IMAGE_FLOATED',
-        message: `Image "${name}" did not fit after its text; placed at the top of the next page`,
+        message: `Image "${name}" did not fit after its text; placed at the top of the next page${needSentence(value)}`,
         line,
       });
     } else if (d === 'move') {
       out.push({
         code: 'IMAGE_MOVED',
-        message: `Image "${name}" did not fit after its text; moved to the next page, the space before it stays empty`,
+        message: `Image "${name}" did not fit after its text; moved to the next page, the space before it stays empty${needSentence(value)}`,
         line,
       });
     }
   }
   return out;
+}
+
+/**
+ * US-047 | AC-1, AC-2, AC-13 (#208): the second sentence of `IMAGE_FLOATED`
+ * and `IMAGE_MOVED`, joined to the first with `. `: the needed scale and the
+ * run's minScale, or, for a need under 10, that no allowed scale fits. Empty
+ * (today's text) unless the record's `need` and `min` are both whole
+ * numbers, so an older engine's record never gets a made-up number.
+ */
+function needSentence(value: object): string {
+  const {need, min} = value as Record<string, unknown>;
+  if (!Number.isInteger(need) || !Number.isInteger(min)) return '';
+  if ((need as number) < 10) {
+    return '. It does not fit there at any allowed scale (10–100 %).';
+  }
+  return `. It needs ${String(need)} % to fit there; minScale for this run is ${String(min)} %.`;
 }
 
 type EmbedNode = WikilinkNode & {kind: 'embed'};

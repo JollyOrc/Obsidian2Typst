@@ -94,6 +94,14 @@ export interface EntryEnd {
   rightEmpty?: number;
   /** US-032 AC-7: the would-be partner that moved to the next spread. */
   partnerMoved?: string;
+  /** US-047 AC-5, AC-13: the illustration ran on to its own page. */
+  runOn?: 'image';
+  /** US-047 AC-5, AC-6, AC-13: the needed scale, whole %, rounded down. */
+  need?: number;
+  /** US-047 AC-5, AC-6, AC-13: the run's entries.image.minScale, whole %. */
+  min?: number;
+  /** US-047 AC-7, AC-13: lines the text alone runs over. */
+  textLines?: number;
 }
 
 /** US-030 AC-16a (#139): what the wrap around one statblock did. */

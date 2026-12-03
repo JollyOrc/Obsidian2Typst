@@ -603,3 +603,57 @@ describe('US-028 AC-14 (decision C) the preview counts the non-convergence', () 
     );
   });
 });
+
+// US-047 AC-4 — the "needs N %" sentence in an export with several compiles
+// is taken from the compile that is exported, from the same record as its
+// warning; a pinned picture keeps IMAGE_FIT_UNSETTLED unchanged.
+// Source of truth: docs/user-stories/US-047-fit-feedback-and-lone-pictures.md.
+// Red until US-047 is implemented (G2, 2026-12-03).
+describe('US-047 AC-4 the needed scale in a settled export', () => {
+  const withNeed = (n: number, d: string, need: number, want = d) => ({
+    ...dec(n, d, 1, want, 1),
+    need,
+    min: 70,
+  });
+  const sentence = (need: number) =>
+    `It needs ${need} % to fit there; minScale for this run is 70 %.`;
+
+  it('US-047 AC-4: the sentence comes from the exported compile (need 40), not from an earlier one (need 30); once per picture', async () => {
+    const host = new FakeHost();
+    const {compiler, sources} = scripted([
+      {settled: false, fitDecisions: [withNeed(1, 'move', 30)]},
+      {settled: true, fitDecisions: [withNeed(1, 'move', 40)]},
+    ]);
+    await runExport(options(host, compiler));
+    expect(sources).toHaveLength(2);
+    const text = report(host);
+    expect(text.split(sentence(40)).length - 1).toBe(1);
+    expect(text).not.toContain(sentence(30));
+  });
+
+  it('US-047 AC-4: a pinned picture that also moved: IMAGE_FIT_UNSETTLED unchanged, IMAGE_MOVED with the sentence', async () => {
+    const host = new FakeHost();
+    const pinned = [
+      {settled: false, fitDecisions: [dec(1, 'move'), dec(2, 'float')]},
+      {settled: false, fitDecisions: [dec(1, 'move'), dec(2, 'float')]},
+    ];
+    const {compiler} = scripted([
+      ...pinned,
+      {settled: true, fitDecisions: [withNeed(1, 'move', 45, 'full')]},
+      {settled: true},
+    ]);
+    await runExport(options(host, compiler));
+    const text = report(host);
+    const rows = text.split('\n');
+    const unsettled = rows.filter((l) =>
+      l.startsWith('| IMAGE_FIT_UNSETTLED | Image '),
+    );
+    expect(unsettled).toHaveLength(1);
+    expect(unsettled[0]).not.toContain('It needs');
+    const moved = rows.filter(
+      (l) => l.includes('IMAGE_MOVED') && l.includes('Image "img1.png"'),
+    );
+    expect(moved).toHaveLength(1);
+    expect(moved[0]).toContain(sentence(45));
+  });
+});

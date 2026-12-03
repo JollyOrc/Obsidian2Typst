@@ -65,6 +65,7 @@ Update the index table below whenever a story is added or its status changes.
 | [US-044](US-044-filled-statblock-band.md) | A filled name band on the statblock: `bandFill`, `bandColor`; PDF, preview, greyscale (release 0.18.0) | Done (0.18.0, 2026-11-26; M35 passed) | #187, #188, #189, #190; control project NB-1 to NB-8 |
 | [US-045](US-045-note-preset.md) | A note names its preset (`typst-preset`): export, dialog, preview; a menu to set it (release 0.19.0) | Done (0.19.0, 2026-11-26; M36 passed) | #191, #192, #193, #194; control project NS-1 to NS-9; Vault Compiler US-7.5 |
 | [US-046](US-046-contract-samples.md) | Contract samples shared with the Vault Compiler and Game Card Creator; block names from constants | Ready (2026-12-02) | |
+| [US-047](US-047-fit-feedback-and-lone-pictures.md) | Fit feedback ("needs N %") on moved pictures; a picture alone on its run-on page grows up to `minDpi` | Ready (2026-12-03) | #208, #209, #210 |
 
 ### Backlog
 
