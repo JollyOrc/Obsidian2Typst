@@ -122,11 +122,15 @@ export function gotoTarget(params: GotoParams): GotoTarget | null {
   };
 }
 
-/** US-006 AC-2b: the body of the protocol handler; `openAt` opens the note. */
-export function handleGoto(
+/**
+ * US-006 AC-2b: the body of the protocol handler; `openAt` opens the note.
+ * Gives what `openAt` gives (#203: the promise of the opening), or undefined
+ * when the link has no file.
+ */
+export function handleGoto<T>(
   params: GotoParams,
-  openAt: (file: string, line: number) => void,
-): void {
+  openAt: (file: string, line: number) => T,
+): T | undefined {
   const target = gotoTarget(params);
-  if (target !== null) openAt(target.file, target.line);
+  return target === null ? undefined : openAt(target.file, target.line);
 }

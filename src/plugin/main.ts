@@ -12,6 +12,7 @@ import {
   type MarkdownPostProcessorContext,
   type WorkspaceLeaf,
 } from 'obsidian';
+import {registerGoto} from './goto';
 import {
   createActions,
   panelOpener,
@@ -394,6 +395,22 @@ export default class Obsidian2TypstPlugin extends Plugin {
       this.presets.onChange((names) => {
         if (names.includes(this.activeView().name ?? '')) this.redrawEntries();
       }),
+    );
+    // US-006 AC-2b (#203): a click on a line of the warnings note.
+    registerGoto(
+      (action, handler) =>
+        this.registerObsidianProtocolHandler(action, handler),
+      {
+        exists: (path) => this.app.vault.getFileByPath(path) !== null,
+        open: async (path) => {
+          const file = this.app.vault.getFileByPath(path);
+          if (file === null) return null;
+          const leaf = this.app.workspace.getLeaf(false);
+          await leaf.openFile(file);
+          return leaf.view instanceof MarkdownView ? leaf.view.editor : null;
+        },
+        notice: (text) => new Notice(text, 5000),
+      },
     );
     this.addCommand({
       id: 'export-current-note',

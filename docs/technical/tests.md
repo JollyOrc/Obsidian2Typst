@@ -915,3 +915,13 @@ source checks that each is defined only in `src/core/values.ts`; that
 `worker-core.ts` parses the document's lists in one place; that
 `exportCurrentNote` (now `tests/support/export-open-note.ts`) and
 `SHEET_BOX_COUNTS` are not in `src`. Gate: unit 2974 (+9), integration 724.
+
+## US-006 AC-2b the goto handler registered (#203, bug #202; 2026-12-03)
+
+`tests/plugin/us-006-goto-open.test.ts`, 11 tests: `openNoteAt` (cursor at the
+start of the line, counted from 1, scrolled to the middle; past the end → the
+last line; a missing note → the notice and nothing opened; a note without an
+editor is only opened; a failure → a notice), `registerGoto` (one action
+`obsidian2typst-goto`; file and line; an invalid line → line 1; no file →
+nothing) and a source check that `onload` registers it. Mutation round: 5 of 5
+caught. Manual check M37. Gate: unit 2985 (+11), integration 724.

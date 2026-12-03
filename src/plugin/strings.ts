@@ -29,6 +29,11 @@ export const STRINGS = {
     noRoom: 'There is no room for the panel in the right sidebar',
     presetChanged: 'The active preset changed; nothing was written',
     presetEdited: (name: string): string => `Preset "${name}" changed`,
+    // US-006 AC-2b (#203): a click on a line of the warnings note.
+    gotoMissing: (path: string): string =>
+      `The note "${path}" is not in the vault; it may have been moved or renamed.`,
+    gotoFailed: (reason: string): string =>
+      `❌ Opening the note failed: ${reason}`,
   },
   tab: {
     version: (v: string): string => `Obsidian2Typst ${v}`,

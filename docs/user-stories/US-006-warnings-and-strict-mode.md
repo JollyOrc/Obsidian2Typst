@@ -1,6 +1,6 @@
 # US-006 — Report conversion warnings; optional strict mode
 
-**Status:** Done (the settings screen, the handler registration and the pipeline call come with US-008 and US-015)
+**Status:** Done (the settings screen and the pipeline call came with US-008 and US-015; the handler registration was missing until #202, 2026-12-03)
 **Introduced:** v0.1.0
 **Implemented:** —
 **Supersedes:** —
@@ -65,7 +65,14 @@ the option to stop on any problem,
   the link opens `Sample/compiledtext.md` with the cursor on line 412. The
   handler reads `file` (a vault path) and `line` (a whole number of at least 1;
   anything else opens the note at line 1) and does nothing when `file` is
-  missing. If the source file is outside the vault, or the warning has
+  missing. *Amended 2026-12-03 (#202; the handler had never been
+  registered):* the note opens in the current tab (a new one when it is
+  pinned), as a click in the file explorer does, with the cursor at the start
+  of the line and the line scrolled into view; a line after the note's last
+  line puts the cursor on the last line. When no note has that path (moved,
+  renamed or deleted since the export), nothing opens and a notice says
+  `The note "Sample/compiledtext.md" is not in the vault; it may have been
+  moved or renamed.` (5 s; rule 8). `onload` registers the handler. If the source file is outside the vault, or the warning has
   `line: 0`, the cell shows the plain number (or `-`). The note is not written
   in strict-mode aborts (AC-4).
 
