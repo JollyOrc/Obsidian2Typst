@@ -1009,3 +1009,19 @@ columns fit, at the next step up they do not — the stacked form may then be
 chosen, so the overflow itself is not the check). Second round: 11 of 11
 caught. Gate: unit 3041 passed, 1 failed (the older ledger entry without a
 SCAR id), integration 740 passed, 7 failed (US-047 #210).
+
+### #210 — the illustration alone on its run-on page grows; docs (G4, 2026-12-03)
+
+`src/core/emit/blocks.ts` / `src/core/convert/index.ts`: `min-dpi:
+<images.minDpi>` (built-in 300) in the `#o2t-entries` call.
+`src/core/emit/breaks.ts` `grow()` fallback only: a page break, then a
+`block(height: 1fr)` whose picture is the largest fit in the text area (less
+the credit), its width capped at pixel width ÷ min-dpi inches (0: no cap),
+never narrower than the slot, centred both ways. Green:
+`us-047-lone-picture-pdf` (all 13), `us-031-grow-pdf`, `us-034-print-pdf`,
+`us-032-full-image-end` unchanged. AC-16 by reading: `manual/warnings.md`,
+`manual/images-and-cover.md`, `manual/entries.md`,
+`docs/technical/warning-codes.md`. Mutation round: 8 of 8 caught (no cap, cap
+below today, not centred vertically / horizontally, no page break, minDpi 0
+still capping, cap in cm, today's slot). Gate: unit 3042 passed + 1 todo,
+integration 747 passed, tooling 160 passed.

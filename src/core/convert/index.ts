@@ -35,6 +35,7 @@ import {
   DEFAULT_BOOK,
   DEFAULT_IMAGES,
   DEFAULT_TOC,
+  MIN_DPI_BUILTIN,
   type BookSettings,
 } from '../layout/page-setup';
 import {checkGlyphs, emitFonts, resolveFonts} from '../fonts';
@@ -336,6 +337,7 @@ function planEntryLayout(
     textHeight: page.pageHeight - page.margins.top - page.margins.bottom,
     marginTop: page.margins.top,
     minScale: settings.entries?.image?.minScale ?? ENTRY_BUILTINS.imageMinScale,
+    minDpi: settings.images?.minDpi ?? MIN_DPI_BUILTIN,
     narrow: narrowLimits(settings.entries?.narrowJustification),
     facingPages: page.facingPages,
     fullImageHeader: settings.entries?.fullImageHeader === true,

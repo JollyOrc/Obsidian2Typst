@@ -183,8 +183,15 @@ page-landscape`), so you can write it into the block.
 A **landscape illustration** follows the text and is enlarged into the space
 left below it, up to the text width; when it reaches the text width before it
 fills that space (a wide picture), it is centred in the space. When the space
-is smaller than its usual slot, it goes to the next page at that slot's size,
-as before.
+is smaller than its usual slot, it goes to the next page. There it stands
+alone, so it grows to the largest size that fits the text area (with its
+credit below it), centred both ways — but no wider than its pixel width at
+`images.minDpi` (a 1600 px picture at 300 dpi: at most 135 mm; `0` = no
+limit) and never smaller than its slot. The page's layout does not change.
+`ENTRY_OVERFLOW` then says `the illustration runs on to its own page` and
+how small it would have had to be to stay under the text:
+`It needs 62 % to fit; minScale for this run is 70 %.` The number holds for
+that entry in this run's layout.
 
 A **portrait illustration** is laid out two ways and the one that shows it
 larger is used: **columns** (the text in a 45 % column, the picture in 55 %
@@ -196,7 +203,12 @@ text left, the picture fills the page, centred.
 An illustration is scaled to fit its place and never cropped. To make an
 entry fit, it may shrink down to `entries.image.minScale` (built-in 70 %).
 An entry that still does not fit runs on to the next page; that page's
-header reads `<heading> (continued)` and you get `ENTRY_OVERFLOW`.
+header reads `<heading> (continued)` and you get `ENTRY_OVERFLOW`. For
+portrait columns it adds the scale at which they would fit (in 5 % steps,
+down to 10 %); when the text alone is longer than the layout's pages it
+says `the text alone runs over by about N lines` instead (a smaller picture
+would not help). Text-only layouts and `full-image` keep `about N lines
+over`.
 
 A layout that needs an illustration the entry does not have, or whose shape
 does not match the picture, is replaced by the `auto` choice

@@ -100,8 +100,8 @@ report are still written. Errors usually come from a
 | `ASSET_REMOTE` | An image from a web address is not downloaded. |
 | `ASSET_AMBIGUOUS` | Several vault files have the embed's name; the first is used. |
 | `IMAGE_IN_HEADING` | An image in a heading is placed after the heading. |
-| `IMAGE_FLOATED` | An image did not fit after its text; it was placed at the top of the next page. |
-| `IMAGE_MOVED` | An image did not fit after its text and moved to the next page; the space before it stays empty. |
+| `IMAGE_FLOATED` | An image did not fit after its text; it was placed at the top of the next page. The message says how small it would have had to be (`It needs 52 % to fit there; minScale for this run is 70 %.`), or that no allowed scale (10–100 %) fits. |
+| `IMAGE_MOVED` | An image did not fit after its text and moved to the next page; the space before it stays empty. The message adds the needed scale as for `IMAGE_FLOATED`. |
 | `IMAGE_FIT_UNSETTLED` | An image was kept where it is so that the layout settles; on its own it would sit elsewhere (the message says where). |
 | `IMAGE_FIT_OFF` | Image fit could not settle the layout in 30 compiles; the PDF was made without it (images at full size). |
 | `LAYOUT_NOT_SETTLED` | Typst could not finish the layout; page numbers, running headers and image places may be wrong. Also counted in the preview. |
@@ -165,7 +165,7 @@ report are still written. Errors usually come from a
 | `ENTRY_LAYOUT_UNKNOWN` | An entry's `layout` is not one of the layouts; `auto` is used. |
 | `ENTRY_LAYOUT_CONFLICT` | A layout needs an illustration the entry lacks, or of another shape; another layout is used. |
 | `ENTRY_AUTO` | The layout the automatic choice took, to copy into the block. |
-| `ENTRY_OVERFLOW` | An entry runs past its page or spread. |
+| `ENTRY_OVERFLOW` | An entry runs past its page or spread. The message says why: the illustration ran on to its own page, or the portrait columns did not fit — each with the scale it would need (`It needs 62 % to fit; minScale for this run is 70 %.`) — or the text alone is longer than the layout's pages (no percentage). |
 | `ENTRY_SPREAD_EMPTY` | A spread's right page stays mostly empty. |
 | `ENTRY_UNPAIRED` | A page entry has no partner; its right page stays blank. |
 | `ENTRY_BLANK_PAGE` | A blank page was added before an entry or a section opener. |

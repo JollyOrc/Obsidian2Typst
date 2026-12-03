@@ -248,7 +248,7 @@ export function entriesLayoutHelper(bandSize: string): string {
   let s = query(selector(<o2t-section-start>).before(here())).last()
   [#metadata((section: s.value.name, first: s.value.first, page: s.location().page(), introEnd: here().page())) <o2t-section>]
 }
-#let o2t-entries(es, next-opener: false, next-left: false, closes: false, tw: 0pt, th: 0pt, top: 0pt, facing: true, full-header: false, min-scale: 70, narrow: none) = context {
+#let o2t-entries(es, next-opener: false, next-left: false, closes: false, tw: 0pt, th: 0pt, top: 0pt, facing: true, full-header: false, min-scale: 70, min-dpi: 300, narrow: none) = context {
   let lh = measure([A \\ A]).height - measure([A]).height
   // US-030 AC-16a (#139): each entry's body wrapped around its statblock at
   // the text width; what follows the column (the full-width part) is what
@@ -434,7 +434,22 @@ export function entriesLayoutHelper(bandSize: string): string {
         state(grow-key(e) + "-need", none).update(calc.max(0, calc.floor(100 * (size.height - cap) / pic)))
       }
     }))
-    context if flag.get() { align(center, slot.body); end }
+    // US-047 AC-9 to AC-12 (#210): the fallback picture stands alone on the
+    // next page: it grows to the largest fit in the text area (less the
+    // credit), its width capped at pixel width ÷ min-dpi inches (0: no cap),
+    // never narrower than the slot; centred both ways, as the grown branch.
+    // The page break keeps the two 1fr blocks off one page.
+    context if flag.get() {
+      pagebreak()
+      block(height: 1fr, width: 100%, above: 0pt, below: 0pt, layout(size => {
+        let fill = o2t-fitted(e.img, tw, size.height)
+        let cap = if min-dpi > 0 and e.img.at("w", default: none) != none { e.img.w / min-dpi * 1in } else { fill.w }
+        let g = o2t-fitted(e.img, calc.max(slot.w, calc.min(fill.w, cap)), size.height)
+        v((size.height - g.h) / 2)
+        align(center, g.body)
+        end
+      }))
+    }
   }
   let draw-page(e, l, s, side, partner) = {
     mark(e, l, "page", s)

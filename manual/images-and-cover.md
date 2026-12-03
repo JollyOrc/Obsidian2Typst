@@ -93,6 +93,13 @@ headings or footnotes, or to missing images.
 listed in the report and counted in the preview, but they never stop an
 export, even in strict mode.
 
+Both say how small the image would have had to be to stay after its text:
+`It needs 52 % to fit there; minScale for this run is 70 %.` Below 10 %
+they say `It does not fit there at any allowed scale (10–100 %).` The
+number holds for that image in this run's layout: when you lower
+`images.minScale` to it, this image stays, but the images after it may then
+fall differently.
+
 Rarely, after a floated image the next paragraph does not fit in the gap
 either, and the gap stays.
 
