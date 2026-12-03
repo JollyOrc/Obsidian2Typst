@@ -11,6 +11,7 @@ export {
   compilingNotice,
   layoutSettled,
   nextFitCompile,
+  unsettledFitWarnings,
   withFitHints,
   type FitHint,
   type FitStep,

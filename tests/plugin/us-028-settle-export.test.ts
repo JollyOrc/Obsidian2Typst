@@ -244,6 +244,11 @@ describe('US-028 AC-20 a settled pinned compile is the result (amendment of 2026
     {settled: false, fitDecisions: [dec(1, 'move'), dec(2, 'float')]},
     {settled: false, fitDecisions: [dec(1, 'move'), dec(2, 'float')]},
   ];
+  /** The report's detail rows of the code (the count table names it once more). */
+  const unsettledRows = (text: string) =>
+    text
+      .split('\n')
+      .filter((l) => l.startsWith('| IMAGE_FIT_UNSETTLED | Image '));
   const UNSETTLED_1 =
     'Image "img1.png" was kept on the next page so that the layout settles; on its own it would stand at full size after its text';
 
@@ -268,7 +273,8 @@ describe('US-028 AC-20 a settled pinned compile is the result (amendment of 2026
     expect(host.bytes.get('/out/run1/Rules.pdf')).toEqual(PDF(3));
     const text = report(host);
     expect(text).toContain(UNSETTLED_1);
-    expect(text.split('IMAGE_FIT_UNSETTLED')).toHaveLength(2);
+    expect(unsettledRows(text)).toHaveLength(1);
+    expect(text).toContain('| IMAGE_FIT_UNSETTLED | 1 |');
     expect(text).toContain('IMAGE_MOVED');
     expect(text).toContain('IMAGE_FLOATED');
     expect(text).not.toContain('IMAGE_FIT_OFF');
@@ -286,7 +292,8 @@ describe('US-028 AC-20 a settled pinned compile is the result (amendment of 2026
     ]);
     await runExport(options(host, compiler));
     expect(sources).toHaveLength(3);
-    expect(report(host).split('IMAGE_FIT_UNSETTLED')).toHaveLength(13);
+    expect(unsettledRows(report(host))).toHaveLength(12);
+    expect(report(host)).toContain('| IMAGE_FIT_UNSETTLED | 12 |');
   });
 
   it('US-028 AC-20: a seeded compile that settles gives no IMAGE_FIT_UNSETTLED, even with a record whose want differs', async () => {
@@ -314,6 +321,32 @@ describe('US-028 AC-20 a settled pinned compile is the result (amendment of 2026
     expect(result).toEqual({status: 'exported'});
     expect(host.bytes.get('/out/run1/Rules.pdf')).toEqual(PDF(3));
     expect(report(host)).toContain(UNSETTLED_1);
+  });
+
+  it('US-028 AC-20 guard (found at G4, #205): a pinned compile kept at the limit without a fallback did not settle: LAYOUT_NOT_SETTLED, no IMAGE_FIT_UNSETTLED', async () => {
+    const host = new FakeHost();
+    const {compiler, sources} = scripted([
+      ...toPinned(),
+      {settled: false, fitDecisions: [dec(1, 'move', 1, 'full', 1)]},
+    ]);
+    await runExport(options(host, compiler, {fitCompileLimit: 3}));
+    expect(sources).toHaveLength(3);
+    expect(sources[2]).toContain('#let o2t-fit-pinned = true');
+    expect(report(host)).toContain('LAYOUT_NOT_SETTLED');
+    expect(report(host)).not.toContain('IMAGE_FIT_UNSETTLED');
+  });
+
+  it('US-028 AC-20 guard (mutant M5 at G4, #205): a pinned compile whose warnings were not read (settled unknown) ends the loop without IMAGE_FIT_UNSETTLED', async () => {
+    const host = new FakeHost();
+    const {compiler, sources} = scripted([
+      ...toPinned(),
+      {fitDecisions: [dec(1, 'move', 1, 'full', 1)]},
+    ]);
+    await runExport(options(host, compiler));
+    expect(sources).toHaveLength(3);
+    expect(sources[2]).toContain('#let o2t-fit-pinned = true');
+    expect(report(host)).toContain('IMAGE_MOVED');
+    expect(report(host)).not.toContain('IMAGE_FIT_UNSETTLED');
   });
 
   it('US-028 AC-20, AC-15 step 5: a pinned compile that does not settle while every image wants its decision still falls back at once', async () => {

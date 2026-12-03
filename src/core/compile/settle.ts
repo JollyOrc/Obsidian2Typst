@@ -1,15 +1,16 @@
-// US-028 AC-14 to AC-17 (amendment #116): the pure parts of an export that
-// compiles until Typst's layout settles — the text a later compile writes,
-// the choice of the next compile, the reading of Typst's warnings, the two
-// warnings and the notice. No Obsidian, Node or I/O imports.
+// US-028 AC-14 to AC-17 (amendment #116), AC-20 (amendment of 2026-12-03):
+// the pure parts of an export that compiles until Typst's layout settles —
+// the text a later compile writes, the choice of the next compile, the
+// reading of Typst's warnings, the warnings and the notice. No Obsidian,
+// Node or I/O imports.
 //
 // Transforms used (shared-utility register): typstString (the hint keys).
 import {FIT_HINT_LINES, type Warning} from '../emit';
 import {typstString} from '../emit/typst-string';
 import {CORE_STRINGS} from '../strings';
 
-/** US-028 AC-15 (decision F): the most compiles before the fallback. */
-export const FIT_COMPILE_LIMIT = 8;
+/** US-028 AC-15 (decision J, amends F): the most compiles before the fallback. */
+export const FIT_COMPILE_LIMIT = 30;
 
 /** A decision an image of `fit-flow` takes, by its probe's label. */
 export interface FitHint {
@@ -64,10 +65,11 @@ const same = (a: FitHint['d'], ar: number, b: FitHint['d'], br: number) =>
  * result, or `'stuck'` when the loop ends without one (step 5, decision 17).
  *
  * In order: unread warnings (`undefined`) or no decisions end the loop (null;
- * nothing to go on, AC-5 never fails an export). A settled seeded compile is
- * the result; a settled pinned compile is the result when every image wants
- * its decision (`d` = `want`, ratios within 0.001). A pinned compile that
- * does not settle while every image wants its decision is stuck. A seeded
+ * nothing to go on, AC-5 never fails an export). A settled compile is the
+ * result, seeded or pinned (AC-20: a pinned one also when some images would
+ * decide otherwise; `unsettledFitWarnings` reports them). A pinned compile
+ * that does not settle while every image wants its decision (`d` = `want`,
+ * ratios within 0.001) is stuck. A seeded
  * compile whose decisions equal its hints, and any other pinned compile, pin
  * the next to the wants (`want`, `wr`); else the next is seeded with the
  * decisions taken (`d`, `r`). Values that are not the helper's record are
@@ -83,8 +85,8 @@ export function nextFitCompile(
     .map(recordOf)
     .filter((record): record is Record17 => record !== null);
   if (records.length === 0) return null;
+  if (settled) return null;
   const content = records.every((x) => same(x.d, x.r, x.want, x.wr));
-  if (settled && (step.mode === 'seeded' || content)) return null;
   if (step.mode === 'pinned' && content) return 'stuck';
   const wanted = (): FitStep => ({
     mode: 'pinned',
@@ -127,6 +129,52 @@ export function withFitHints(
     `#let o2t-fit-pinned = ${pinned ? 'true' : 'false'}`,
   ].join('\n');
   return typ.replace(FIT_HINT_LINES, () => lines);
+}
+
+/** A ratio as a whole percent (`0.536` → `54`). */
+const wholePercent = (r: number): number => Math.round(r * 100);
+
+/** US-028 AC-20: how an image is placed, as the warning says it is. */
+const AS_IT_IS: Record<FitHint['d'], (r: number) => string> = {
+  full: () => 'at full size after its text',
+  shrink: (r) => `shrunk to ${wholePercent(r)} % after its text`,
+  float: () => 'at the top of the next page',
+  move: () => 'on the next page',
+};
+
+/** US-028 AC-20: what an image would rather do, as the warning says it. */
+const RATHER: Record<FitHint['d'], (r: number) => string> = {
+  full: () => 'stand at full size after its text',
+  shrink: (r) => `be shrunk to ${wholePercent(r)} % after its text`,
+  float: () => 'go to the top of the next page',
+  move: () => 'move to the next page',
+};
+
+/**
+ * US-028 | AC-20: One `IMAGE_FIT_UNSETTLED` per image of a settled pinned
+ * compile that would decide otherwise (`d`, `r` differ from `want`, `wr`
+ * beyond 0.001), at its source line, in document order. Assumes the caller
+ * passes the decisions of a pinned result only (a seeded one decided every
+ * image itself). Values that are not the helper's record (AC-17), or lack a
+ * whole-number `line` or a text `name` (AC-5), give no warning. Ratios are
+ * printed as whole percents.
+ */
+export function unsettledFitWarnings(decisions: readonly unknown[]): Warning[] {
+  const out: Warning[] = [];
+  for (const value of decisions) {
+    const record = recordOf(value);
+    if (record === null) continue;
+    const {line, name} = value as Record<string, unknown>;
+    if (typeof line !== 'number' || !Number.isInteger(line)) continue;
+    if (typeof name !== 'string') continue;
+    if (same(record.d, record.r, record.want, record.wr)) continue;
+    out.push({
+      code: 'IMAGE_FIT_UNSETTLED',
+      message: `Image "${name}" was kept ${AS_IT_IS[record.d](record.r)} so that the layout settles; on its own it would ${RATHER[record.want](record.wr)}`,
+      line,
+    });
+  }
+  return out;
 }
 
 const NOT_CONVERGED = 'layout did not converge';

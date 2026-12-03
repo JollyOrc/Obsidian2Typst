@@ -153,7 +153,7 @@ A short export just ends with a notice. An export that is still running
 after about 2 seconds opens a tab `Exporting <note name>` next to your tabs,
 without taking the focus from your note. The tab shows:
 
-- the current step: `Converting`, `Compiling`, `Compiling (2 of up to 8)`
+- the current step: `Converting`, `Compiling`, `Compiling (2 of up to 30)`
   (see [Images and the cover](images-and-cover.md#keeping-images-with-their-text)),
   `Writing files`, `Compiling the encounter sheet`, `Checking word gaps`;
 - a progress bar;

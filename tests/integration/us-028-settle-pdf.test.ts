@@ -343,10 +343,10 @@ describe(
   {timeout: 180_000},
   () => {
     // AC-21: generated notes of 200 images, A5, facing pages, 70 (measured
-    // 2026-12-03, scratch sweep): seeds 1 to 3 settle seeded at 12, 14, 17
+    // 2026-12-03, scratch sweep): seeds 1, 2, 3 settle seeded at 14, 12, 17
     for (const [seed, compiles] of [
-      [1, 12],
-      [2, 14],
+      [1, 14],
+      [2, 12],
       [3, 17],
     ] as const) {
       it(`US-028 AC-21: seed ${seed}, 200 images: settles at compile ${compiles} (over the old limit 8), all in one worker, terminated once; no fallback, no unsettled image`, async () => {

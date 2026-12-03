@@ -465,8 +465,8 @@ seeded compiles 1 to 5 stop changing (decisions changed 18, 14, 5, 0) but do
 not settle; pinned compile 6 settles with 12 images wanting otherwise,
 pinned 7 with 9 others, so the loop of AC-15 never ends. Generated notes
 (AC-18's helper, A5, facing pages, 70) settle *seeded*, about 7 compiles per
-100 images: 60 images (seeds 1 to 12) at 4 to 6, 200 images (seeds 1 to 3)
-at 12, 14 and 17, 400 images at 23, 27 and 31; facing pages off and 50 the
+100 images: 60 images (seeds 1 to 12) at 4 to 6, 200 images (seeds 1, 2, 3)
+at 14, 12 and 17, 400 images at 27, 23 and 31; facing pages off and 50 the
 same at 200 and 400 images (over 8); at 100 all at compile 1. **Not
 measured:** the times and the panic point inside Obsidian (SCAR-045: the
 owner chose to check them at the manual check, decision G); the memory of a
@@ -520,7 +520,7 @@ otherwise (none of 81 notes did).
   fallback and at the sheet (one retry each in a new worker; the result as
   without the panic), a second panic (the export fails), a Typst error (no
   retry), a cancel while a worker is reused. With the real compiler:
-  generated notes of 200 images (seeds 1 to 3) settle at 12, 14, 17 at 70
+  generated notes of 200 images (seeds 1, 2, 3) settle at 14, 12, 17 at 70
   with facing pages, and the minScale values of AC-12; one worker per
   export (counted), terminated once at the end; time limits measured under
   a full run (31 compiles of a 400-image note: about 25 s alone; at the
@@ -734,4 +734,6 @@ J. **The limit** (AC-15, amends F). *Decided: a constant 30*, deterministic
 - [#118](https://github.com/JollyOrc/Obsidian2Typst/issues/118) — The compiler reports whether Typst settled; the preview counts it (plugin)
 - [#119](https://github.com/JollyOrc/Obsidian2Typst/issues/119) — The export compiles until the layout settles, else falls back to 100 (plugin)
 - [#120](https://github.com/JollyOrc/Obsidian2Typst/issues/120) — The settle tests with the real compiler, documents, test build and M20
-- Amendment of 2026-12-03 (plugin review PR-63): tickets at step 3
+- [#205](https://github.com/JollyOrc/Obsidian2Typst/issues/205) — Image fit: limit 30 and a settled pinned compile is the result (`IMAGE_FIT_UNSETTLED`) (amendment of 2026-12-03)
+- [#206](https://github.com/JollyOrc/Obsidian2Typst/issues/206) — Compiler service: a compile session, one worker per export with one retry after a panic
+- [#207](https://github.com/JollyOrc/Obsidian2Typst/issues/207) — Export: the loop, fallback and sheet on one compile session; AC-21 real-compiler tests

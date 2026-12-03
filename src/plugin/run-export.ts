@@ -7,6 +7,7 @@ import {
   LAYOUT_NOT_SETTLED_WARNING,
   exportNames,
   nextFitCompile,
+  unsettledFitWarnings,
   withFitHints,
   type CompileResult,
   type FitStep,
@@ -246,12 +247,18 @@ export async function runExport(
       const bookPdf = spreads?.pdf ?? result.pdf;
       progress?.step({kind: 'write'});
       await host.writeExportBytes(`${dir}/${names.pdf}`, bookPdf);
-      // US-028 AC-5: the image fit warnings of the result; AC-16: none after
-      // the fallback, which reports IMAGE_FIT_OFF; AC-14: a layout that did
-      // not settle.
+      // US-028 AC-5: the image fit warnings of the result; AC-20: of a
+      // pinned result also the images it kept where they would rather not
+      // be; AC-16: none after the fallback, which reports IMAGE_FIT_OFF;
+      // AC-14: a layout that did not settle.
       const warnings = done.fellBack
         ? [IMAGE_FIT_OFF_WARNING]
-        : fitDecisionWarnings(result.fitDecisions ?? []);
+        : [
+            ...fitDecisionWarnings(result.fitDecisions ?? []),
+            ...(done.pinned
+              ? unsettledFitWarnings(result.fitDecisions ?? [])
+              : []),
+          ];
       if (result.settled === false) warnings.push(LAYOUT_NOT_SETTLED_WARNING);
       if (spreads?.status === 'failed') {
         warnings.push(pageLayoutFailedWarning(spreads.reason));
@@ -368,6 +375,8 @@ interface Settled {
   result: CompileResult;
   source: string;
   fellBack: boolean;
+  /** US-028 AC-20: the result is a pinned compile of the loop that settled. */
+  pinned: boolean;
 }
 
 /**
@@ -377,7 +386,9 @@ interface Settled {
  * `nextFitCompile` picks the result, the next compile (`withFitHints` on
  * `typ`) or `'stuck'`; at `'stuck'` or after `limit` compiles the fallback's
  * text is compiled once (`fellBack`), or, without one, the last compile is
- * kept. A failed compile ends the loop at once. US-042 AC-7, AC-9: each
+ * kept. A failed compile ends the loop at once. `pinned` is true only for a
+ * pinned compile of the loop that settled and is the result (AC-20); a kept
+ * last compile that did not settle is never `pinned`. US-042 AC-7, AC-9: each
  * compile is announced as a step (`n` of up to `limit`; the fallback's as
  * compile 1, a new compile, not a further try); a cancel seen before or
  * after a compile ends the loop with null. Assumes `limit` ≥ 1.
@@ -392,15 +403,27 @@ async function compileSettled(options: SettleOptions): Promise<Settled | null> {
     announce(n, limit);
     const result = await compile(source);
     if (cancelled()) return null;
-    if (!result.ok || !looping) return {result, source, fellBack: false};
+    if (!result.ok || !looping) {
+      return {result, source, fellBack: false, pinned: false};
+    }
     const next = nextFitCompile(step, result.settled, result.fitDecisions);
-    if (next === null) return {result, source, fellBack: false};
+    if (next === null) {
+      const pinned = step.mode === 'pinned' && result.settled === true;
+      return {result, source, fellBack: false, pinned};
+    }
     if (next === 'stuck' || n >= limit) {
       const at100 = fallback === undefined ? null : await fallback();
-      if (at100 === null) return {result, source, fellBack: false};
+      if (at100 === null) {
+        return {result, source, fellBack: false, pinned: false};
+      }
       if (cancelled()) return null;
       announce(1, limit);
-      return {result: await compile(at100), source: at100, fellBack: true};
+      return {
+        result: await compile(at100),
+        source: at100,
+        fellBack: true,
+        pinned: false,
+      };
     }
     step = next;
     source = withFitHints(typ, next.hints, next.mode === 'pinned');

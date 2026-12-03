@@ -99,11 +99,16 @@ either, and the gap stays.
 Each image's choice moves everything after it, so in a long book Typst may
 not finish placing the images in one compile. The export then compiles the
 note again, starting from the choices of the compile before, until the
-layout settles — at most 8 times; the
+layout settles — at most 30 times; the
 [progress tab](manual.md#while-an-export-runs) shows `Compiling (2 of up to
-8)`. A note that settles at once is compiled once, as before. The `.typ` in
+30)`. A note that settles at once is compiled once, as before. When the
+images keep changing their minds, the export fixes each image to the choice
+it wanted last; if the layout then settles, that is the PDF, and an image
+kept where it would rather not be is reported with `IMAGE_FIT_UNSETTLED`
+(for example kept on the next page while, on its own, it would stand at full
+size after its text). The `.typ` in
 the export folder is always the one the PDF came from, so it compiles to the
-same pages on its own. If 8 compiles are not enough, the export compiles the
+same pages on its own. If 30 compiles are not enough, the export compiles the
 note once more with image fit off (as `images.minScale: 100`) and reports
 `IMAGE_FIT_OFF`; your images are then at their full size, as without the
 rule. The preview compiles only once, so in a long book it may differ from

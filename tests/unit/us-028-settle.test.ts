@@ -398,10 +398,15 @@ describe('US-028 AC-20 the images a settled pinned compile keeps where they woul
     let checked = 0;
     for (const [d, [r, isText]] of Object.entries(asIs)) {
       for (const [want, [wr, ratherText]] of Object.entries(rather)) {
-        const [w] = unsettled([dec(1, d, r, want, wr)]);
-        expect(w?.message, `${d} -> ${want}`).toBe(
-          kept('img1.png', isText, ratherText),
-        );
+        const out = unsettled([dec(1, d, r, want, wr)]);
+        // the same decision is no warning, except a shrink to another ratio
+        if (d === want && d !== 'shrink') {
+          expect(out, `${d} -> ${want}`).toEqual([]);
+        } else {
+          expect(out[0]?.message, `${d} -> ${want}`).toBe(
+            kept('img1.png', isText, ratherText),
+          );
+        }
         checked++;
       }
     }
@@ -417,7 +422,7 @@ describe('US-028 AC-20 the images a settled pinned compile keeps where they woul
         'be shrunk to 54 % after its text',
       ),
     );
-    expect(unsettled([dec(1, 'shrink', 0.8, 'shrink', 0.801)])).toEqual([]);
+    expect(unsettled([dec(1, 'shrink', 0.8, 'shrink', 0.8009)])).toEqual([]);
     expect(unsettled([dec(1, 'shrink', 0.8, 'shrink', 0.8011)])).toHaveLength(
       1,
     );

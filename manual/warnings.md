@@ -64,7 +64,8 @@ switch it on so that no future export slips through with a problem.
 
 The warnings found after the compile are an exception: they are known only
 when the PDF exists, so they are reported but never stop an export. They are
-`IMAGE_FLOATED`, `IMAGE_MOVED`, `IMAGE_FIT_OFF`, `LAYOUT_NOT_SETTLED`, the
+`IMAGE_FLOATED`, `IMAGE_MOVED`, `IMAGE_FIT_UNSETTLED`, `IMAGE_FIT_OFF`,
+`LAYOUT_NOT_SETTLED`, the
 entries' layout warnings (`ENTRY_AUTO`, `ENTRY_LAYOUT_CONFLICT`,
 `ENTRY_OVERFLOW`, `ENTRY_SPREAD_EMPTY`, `ENTRY_BLANK_PAGE`,
 `ENTRY_UNPAIRED`, `SECTION_INTRO_OVERFLOW`), the print checks
@@ -101,7 +102,8 @@ report are still written. Errors usually come from a
 | `IMAGE_IN_HEADING` | An image in a heading is placed after the heading. |
 | `IMAGE_FLOATED` | An image did not fit after its text; it was placed at the top of the next page. |
 | `IMAGE_MOVED` | An image did not fit after its text and moved to the next page; the space before it stays empty. |
-| `IMAGE_FIT_OFF` | Image fit could not settle the layout in 8 compiles; the PDF was made without it (images at full size). |
+| `IMAGE_FIT_UNSETTLED` | An image was kept where it is so that the layout settles; on its own it would sit elsewhere (the message says where). |
+| `IMAGE_FIT_OFF` | Image fit could not settle the layout in 30 compiles; the PDF was made without it (images at full size). |
 | `LAYOUT_NOT_SETTLED` | Typst could not finish the layout; page numbers, running headers and image places may be wrong. Also counted in the preview. |
 | `LINK_UNRESOLVED` | No heading matches a link; its text is printed without link. |
 | `LINK_AMBIGUOUS` | Several headings match a link; the first is used. |
