@@ -1,6 +1,12 @@
 // US-008: presets (pure core). See the files for the acceptance criteria.
 export {BUILTIN_PRESET_TEXTS, emptyPresetText} from './builtin';
-export {getField, withField, type FieldPath} from './edit';
+export {
+  getField,
+  kindsTextToValue,
+  kindsValueToText,
+  withField,
+  type FieldPath,
+} from './edit';
 export {UNGROUPED_HEADING, groupPresets, type PresetGroup} from './groups';
 export {
   effectiveSettings,

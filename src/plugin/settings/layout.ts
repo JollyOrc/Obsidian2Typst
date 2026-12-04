@@ -145,7 +145,7 @@ const BOOK: LayoutSection = {
       kind: 'feature',
       name: STRINGS.features.imageFit,
       desc: STRINGS.featureDescs.imageFit,
-      rows: [STRINGS.labels.smallestImageSize],
+      rows: [STRINGS.labels.smallestImageSize, STRINGS.labels.imageKinds],
     },
     {
       kind: 'feature',

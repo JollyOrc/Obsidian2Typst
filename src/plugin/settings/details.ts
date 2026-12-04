@@ -5,7 +5,11 @@
 import {DEFAULT_COVER} from '../../core/cover';
 import {DEFAULT_FONTS} from '../../core/fonts';
 import {BUILTIN_HEADING_RULES} from '../../core/markers';
-import {formatPresetError, type PresetFields} from '../../core/presets';
+import {
+  formatPresetError,
+  kindsValueToText,
+  type PresetFields,
+} from '../../core/presets';
 import {builtinValue, ownerNote, shownValue} from '../../core/presets/owner';
 import type {PresetStore} from '../presets/store';
 import {layoutRowOrder} from './layout';
@@ -78,10 +82,13 @@ function valueAt(root: unknown, path: readonly string[]): unknown {
 /**
  * US-021 | AC-6: A value as the table writes it: text as written, numbers as
  * written, `true` / `false`; `empty` for a value that is set nowhere
- * (undefined or null).
+ * (undefined or null). A group (US-048 AC-3 #212: `images.kinds`) as
+ * `name: value, …`.
  */
 function text(value: unknown, empty: string): string {
   if (value === undefined || value === null) return empty;
+  if (typeof value === 'object' && !Array.isArray(value))
+    return kindsValueToText(value);
   return String(value);
 }
 

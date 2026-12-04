@@ -51,3 +51,43 @@ export function withField(
   put(copy, path);
   return copy as PresetFields;
 }
+
+/**
+ * US-048 AC-3 (#212): the `images.kinds` row's text to a value to save:
+ * `diagram: 90, flavour: 40` to the group `{diagram: 90, flavour: 40}` (a
+ * numeric value as a number, anything else as written). A pair without `:`
+ * gives the raw text back, so the validation reports `images.kinds must be a
+ * group of settings`; a bad name or value is kept in the group, so the
+ * validation reports `images.kinds.<name>`. Pure (SCAR-031).
+ */
+export function kindsTextToValue(text: string): unknown {
+  const pairs = text.split(',');
+  const out: Record<string, unknown> = {};
+  for (const pair of pairs) {
+    const colon = pair.indexOf(':');
+    if (colon < 0) return text;
+    const name = pair.slice(0, colon).trim();
+    const raw = pair.slice(colon + 1).trim();
+    if (name === '') return text;
+    const asNumber = Number(raw);
+    out[name] = raw !== '' && !Number.isNaN(asNumber) ? asNumber : raw;
+  }
+  return out;
+}
+
+/**
+ * US-048 AC-3 (#212): a `images.kinds` value as the row writes it
+ * (`diagram: 90, flavour: 40`); anything else as before (`String(value)`).
+ */
+export function kindsValueToText(value: unknown): string {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    Array.isArray(value)
+  ) {
+    return String(value);
+  }
+  return Object.entries(value as Record<string, unknown>)
+    .map(([name, kind]) => `${name}: ${String(kind)}`)
+    .join(', ');
+}

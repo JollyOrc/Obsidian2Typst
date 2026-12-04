@@ -169,7 +169,8 @@ const EXPECTED_TAB: LayoutSection[] = [
         kind: 'feature',
         name: 'Image fit',
         desc: 'Images shrink to stay with their text; off at 100 %.',
-        rows: ['Smallest image size'],
+        // US-048 AC-3 (#212): the kinds list beside the minScale field.
+        rows: ['Smallest image size', 'Image kinds'],
       },
       // US-034 AC-1 (#132): the print resolution row, after Image fit.
       {
@@ -218,11 +219,12 @@ describe('US-029 AC-1, AC-2 the settings tab layout', () => {
     expect(JSON.parse(JSON.stringify(TAB_LAYOUT))).toEqual(EXPECTED_TAB);
   });
 
-  it('US-029 AC-1: every row of DEFAULT_ROWS and FONT_ROWS and every global row stands exactly once (38 + 10 + 3)', async () => {
+  it('US-029 AC-1: every row of DEFAULT_ROWS and FONT_ROWS and every global row stands exactly once (39 + 10 + 3)', async () => {
     const {TAB_LAYOUT} = await load();
     const labels = labelsOf(TAB_LAYOUT);
     // US-034 AC-1 (#132): Minimum print resolution added.
-    expect(DEFAULT_ROWS).toHaveLength(38);
+    // US-048 AC-3 (#212): Image kinds added.
+    expect(DEFAULT_ROWS).toHaveLength(39);
     expect(FONT_ROWS).toHaveLength(10);
     const all = [
       ...DEFAULT_ROWS.map((r) => r.label),
@@ -323,6 +325,8 @@ describe('US-029 AC-9 the details table in the order of the layout', () => {
       'Pages per signature',
       ...CONTENTS,
       'Smallest image size',
+      // US-048 AC-3 (#212): Image kinds beside the minScale row.
+      'Image kinds',
       'Minimum print resolution',
       'Cover',
       'Callout styles',
@@ -368,13 +372,19 @@ describe('US-029 AC-3, AC-9 one built-in lookup for every row (SCAR-017)', () =>
   // Corrected at #111 (the G2 guard asserted more than AC-9): Trim width and
   // Trim height have no built-in of their own (the trim size decides, US-009
   // AC-12); AC-9 keeps them as today (`—`).
-  it('US-029 AC-3, AC-9: every DEFAULT_ROWS path has a built-in value except Template file (null) and the trim width and height (none)', async () => {
+  it('US-029 AC-3, AC-9: every DEFAULT_ROWS path has a built-in value except Template file (null), the trim width and height (none) and Image kinds (none)', async () => {
     const {effectiveValue} = (await import(
       /* @vite-ignore */ '../../src/core/presets/owner'
     )) as unknown as {
       effectiveValue(p: unknown, d: unknown, path: readonly string[]): unknown;
     };
-    const none = ['Template file', 'Trim width (mm)', 'Trim height (mm)'];
+    const none = [
+      'Template file',
+      'Trim width (mm)',
+      'Trim height (mm)',
+      // US-048 AC-3 (#212): `images.kinds` has no built-in (no kinds defined).
+      'Image kinds',
+    ];
     const checked = DEFAULT_ROWS.filter((row) => !none.includes(row.label));
     const missing = checked
       .filter((row) => effectiveValue({}, {}, row.path) === undefined)

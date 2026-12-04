@@ -88,7 +88,7 @@ export const FONT_ROWS: readonly FontRow[] = [
 export interface FieldRow {
   label: string;
   path: FieldPath;
-  kind: 'text' | 'number' | 'toggle' | 'dropdown';
+  kind: 'text' | 'number' | 'toggle' | 'dropdown' | 'kinds';
   hint?: string;
   /** US-025 AC-7: the values of a `dropdown` row, in the order shown. */
   options?: readonly string[];
@@ -260,6 +260,14 @@ export const DEFAULT_ROWS: readonly FieldRow[] = [
     path: ['images', 'minScale'],
     kind: 'number',
     hint: STRINGS.hints.smallestImageSize,
+  },
+  // US-048 AC-3 (#212, R2-17): the named per-picture minimum scales, beside
+  // the minScale field; written `name: %, name: %`, saved as a group.
+  {
+    label: STRINGS.labels.imageKinds,
+    path: ['images', 'kinds'],
+    kind: 'kinds',
+    hint: STRINGS.hints.imageKinds,
   },
   // US-034 AC-1: the print resolution check; 0 turns it off.
   {

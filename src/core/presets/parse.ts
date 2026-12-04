@@ -750,11 +750,19 @@ function readToc(
   return out;
 }
 
+/** US-048 AC-3 (R3-21): a kind name — letters, digits, hyphens (as `kind <name>`). */
+const KIND_NAME = /^[A-Za-z0-9][A-Za-z0-9-]*$/;
+
 /**
  * US-028 | AC-1: Checks the `images` group: `minScale` a whole number from 10
  * to 100 (percent). Another value, text such as `"70"` included, is a problem
  * at its own line; unknown keys are ignored (as the other groups). Preset
  * notes and the Defaults alike.
+ * US-048 AC-3 (#212, R2-17, R3-21): `kinds`, a group of kind name → whole
+ * number from 10 to 100 (percent). Names are letters, digits and hyphens,
+ * compared without case; any other name or an out-of-range value is a problem
+ * naming `images.kinds.<name>`, as a bad `minScale` names `images.minScale`.
+ * An empty or missing `kinds` means no kinds defined.
  */
 function readImages(value: unknown, problems: Problem[]): ImagesPresetFields {
   const out: ImagesPresetFields = {};
@@ -797,6 +805,34 @@ function readImages(value: unknown, problems: Problem[]): ImagesPresetFields {
         message: 'images.minDpi must be a whole number from 0 to 2400',
       });
     }
+  }
+  // US-048 AC-3 (#212): the named per-picture minimum scales, one problem per
+  // kind at its own path.
+  const kinds = readSubgroup(value, 'kinds', 'images.kinds', problems);
+  if (kinds !== undefined) {
+    const parsed: Record<string, number> = {};
+    for (const [name, kindValue] of Object.entries(kinds)) {
+      const path = `images.kinds.${name}`;
+      if (!KIND_NAME.test(name)) {
+        problems.push({
+          path,
+          message: `${path} must be a kind name of letters, digits and hyphens`,
+        });
+      } else if (
+        typeof kindValue === 'number' &&
+        Number.isInteger(kindValue) &&
+        kindValue >= 10 &&
+        kindValue <= 100
+      ) {
+        parsed[name] = kindValue;
+      } else {
+        problems.push({
+          path,
+          message: `${path} must be a whole number from 10 to 100`,
+        });
+      }
+    }
+    out.kinds = parsed;
   }
   return out;
 }

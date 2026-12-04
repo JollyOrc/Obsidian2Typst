@@ -1039,16 +1039,23 @@ picture is 40 %", without it the US-047 form; AC-7 the `imageKindWarning`
 export (IMAGE_KIND_UNDEFINED, defined kinds listed, no kinds → "(no kinds
 defined)"); AC-9/AC-10 a heading image drops the piece, captions stay
 clean; AC-12 `|300` + `min 40%` keeps both (`min: 0.4`, `width: 225pt`).
-Red (16 → 3, all AC-3 = #212 preset parsing): the preset list parses into
-`fields.images.kinds`, an illegal name and out-of-range values are settings
-errors naming `images.kinds.<name>`. Green guards: preset minScale fallback
-without pieces, no-kinds parse unchanged, the US-047 "for this run"
-sentence, unrecognized pieces staying caption. One test corrected at G4
-(SCAR-007): the markdown-form case uses `assets/map.png`, which resolves
-from the note's folder — a bare `map.png` is a missing image for the
-markdown form (the embed form resolves by name) and never reaches the fit
-call. AC-8 (entries), AC-11 (fit) and the AC-14 composed cases are
+G4 #212 done 2026-12-04 (preset `images.kinds` + settings tab): green — AC-3
+the preset list parses into `fields.images.kinds` (`diagram: 90, flavour: 40`
+as written), an illegal name (`"bad name"`) and out-of-range values (5, 105)
+are settings errors naming `images.kinds.<name>` (same style as a bad
+`images.minScale`), no `kinds` group parses unchanged (no kinds defined). The
+green guards of G4 #211 hold: preset minScale fallback without pieces, the
+US-047 "for this run" sentence, unrecognized pieces staying caption. The
+settings tab carries an `Image kinds` text row beside `Smallest image size`
+(`diagram: 90, flavour: 40` → a group; a bad name/value is refused with the
+settings error naming `images.kinds.<name>`; the details pop-up renders the
+group as `name: value, …`); the pinned row counts in `us-029-layout` were
+updated with the new row (38 → 39; no built-in, like the trim size). One test
+corrected at G4 #211 (SCAR-007): the markdown-form case uses `assets/map.png`,
+which resolves from the note's folder — a bare `map.png` is a missing image
+for the markdown form (the embed form resolves by name) and never reaches the
+fit call. AC-8 (entries), AC-11 (fit) and the AC-14 composed cases are
 end-to-end with the code tickets #213/#215 (G4).
 
-- `tests/unit/us-048-per-picture-minscale.test.ts` (20; 3 red = AC-3/#212,
-  17 green incl. the 4 guards):
+- `tests/unit/us-048-per-picture-minscale.test.ts` (20; all green since G4
+  #212, incl. the 4 guards):

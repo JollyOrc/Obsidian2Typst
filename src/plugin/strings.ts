@@ -128,6 +128,7 @@ export const STRINGS = {
     contentsPageNumbers: 'Contents page numbers',
     contentsDotLeaders: 'Contents dot leaders',
     smallestImageSize: 'Smallest image size',
+    imageKinds: 'Image kinds',
     minimumPrintResolution: 'Minimum print resolution',
     breakBefore: (level: number): string => `Break before H${level}`,
   },
@@ -142,6 +143,7 @@ export const STRINGS = {
     linkPageLevel: '1 to 6',
     linkPageWord: 'p.',
     smallestImageSize: '%, 10 to 100',
+    imageKinds: 'name: %, e.g. diagram: 90, flavour: 40',
     minimumPrintResolution: 'dpi, 0 to 2400',
   },
   // The layout of the tab and the panel (layout.ts): sections, features.

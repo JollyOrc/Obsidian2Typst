@@ -12,7 +12,12 @@ import {
   missingFeatureGlyphs,
   type FontCatalog,
 } from '../../core/fonts';
-import {getField, type FieldPath} from '../../core/presets';
+import {
+  getField,
+  kindsTextToValue,
+  kindsValueToText,
+  type FieldPath,
+} from '../../core/presets';
 import {builtinValue} from '../../core/presets/owner';
 import type {FontSet} from '../fonts';
 import type {PresetStore} from '../presets/store';
@@ -400,6 +405,24 @@ function addDefaultRow(
         // (US-009 AC-13): draw the host again (SCAR-016).
         if ((await save(on)) && key === 'page.facingPages') env.redraw();
       });
+    });
+  } else if (row.kind === 'kinds') {
+    // US-048 AC-3 (#212): the `images.kinds` list as one text field
+    // (`diagram: 90, flavour: 40`); saved as a group, so a bad name or value
+    // is refused with the settings error naming `images.kinds.<name>`.
+    setting.addText((t) => {
+      t.setValue(current === undefined ? '' : kindsValueToText(current));
+      if (owner !== null) t.setDisabled(true);
+      commitOnChange(
+        t.inputEl,
+        () => t.getValue(),
+        async (text) => {
+          const trimmed = text.trim();
+          if (trimmed === '') await save(undefined);
+          else await save(kindsTextToValue(trimmed));
+        },
+        env.pending,
+      );
     });
   } else {
     setting.addText((t) => {
