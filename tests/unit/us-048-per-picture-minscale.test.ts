@@ -12,10 +12,7 @@ import {type ConvertSettings} from '../../src/core/convert';
 import * as emit from '../../src/core/emit';
 import {fitDecisionWarnings, fitKindWarnings} from '../../src/core/emit';
 import {type Warning} from '../../src/core/emit/context';
-import {
-  formatPresetError,
-  parsePreset,
-} from '../../src/core/presets';
+import {formatPresetError, parsePreset} from '../../src/core/presets';
 import {SETTINGS, run} from '../support/convert';
 import {ENTRIES, entry, runEntries} from '../support/entries';
 
@@ -100,10 +97,7 @@ describe('US-048 AC-2, AC-4: the kind and the precedence', () => {
   });
 
   it('override wins over kind, no warning (R1-8)', async () => {
-    const {typ} = await convertWith(
-      '![[map.png|kind diagram|min 40%]]',
-      KINDS,
-    );
+    const {typ} = await convertWith('![[map.png|kind diagram|min 40%]]', KINDS);
     expect(minOf(typ)).toBe('0.4');
   });
 
@@ -128,7 +122,13 @@ describe('US-048 AC-2, AC-4: the kind and the precedence', () => {
 describe('US-048 AC-3: the images.kinds preset list', () => {
   it('valid kinds parse into the settings', () => {
     const result = parsePreset(
-      note('images:', '  minScale: 70', '  kinds:', '    diagram: 90', '    flavour: 40'),
+      note(
+        'images:',
+        '  minScale: 70',
+        '  kinds:',
+        '    diagram: 90',
+        '    flavour: 40',
+      ),
     );
     expect(result.ok).toBe(true);
     if (result.ok) {
@@ -166,7 +166,14 @@ describe('US-048 AC-6: the warning names the picture’s effective min', () => {
   it('a picture with its own min: "minScale for this picture is 40 %"', () => {
     expect(
       fitDecisionWarnings([
-        {d: 'float', line: 12, name: 'map.png', need: 31, min: 40, minOf: 'picture'},
+        {
+          d: 'float',
+          line: 12,
+          name: 'map.png',
+          need: 31,
+          min: 40,
+          minOf: 'picture',
+        },
       ]),
     ).toEqual([
       {
@@ -197,8 +204,24 @@ describe('US-048 AC-7 (#214): fitKindWarnings reads the undefined kinds from the
     expect(
       fitKindWarnings(
         [
-          {d: 'full', line: 8, name: 'map.png', need: 90, min: 70, kind: 'diagramm', minOf: 'run'},
-          {d: 'full', line: 8, name: 'map.png', need: 90, min: 70, kind: 'diagramm', minOf: 'run'},
+          {
+            d: 'full',
+            line: 8,
+            name: 'map.png',
+            need: 90,
+            min: 70,
+            kind: 'diagramm',
+            minOf: 'run',
+          },
+          {
+            d: 'full',
+            line: 8,
+            name: 'map.png',
+            need: 90,
+            min: 70,
+            kind: 'diagramm',
+            minOf: 'run',
+          },
         ],
         ['diagram', 'flavour'],
       ),
@@ -215,7 +238,17 @@ describe('US-048 AC-7 (#214): fitKindWarnings reads the undefined kinds from the
   it('no kinds defined: "(no kinds defined)"', () => {
     expect(
       fitKindWarnings(
-        [{d: 'move', line: 3, name: 'map.png', need: 20, min: 70, kind: 'flavour', minOf: 'run'}],
+        [
+          {
+            d: 'move',
+            line: 3,
+            name: 'map.png',
+            need: 20,
+            min: 70,
+            kind: 'flavour',
+            minOf: 'run',
+          },
+        ],
         [],
       ),
     ).toEqual([
@@ -232,8 +265,24 @@ describe('US-048 AC-7 (#214): fitKindWarnings reads the undefined kinds from the
     expect(
       fitKindWarnings(
         [
-          {d: 'float', line: 1, name: 'a.png', need: 30, min: 40, kind: 'flavour', minOf: 'picture'},
-          {d: 'float', line: 2, name: 'b.png', need: 30, min: 40, kind: 'diagramm', minOf: 'picture'},
+          {
+            d: 'float',
+            line: 1,
+            name: 'a.png',
+            need: 30,
+            min: 40,
+            kind: 'flavour',
+            minOf: 'picture',
+          },
+          {
+            d: 'float',
+            line: 2,
+            name: 'b.png',
+            need: 30,
+            min: 40,
+            kind: 'diagramm',
+            minOf: 'picture',
+          },
           {d: 'float', line: 3, name: 'c.png', need: 52, min: 70},
           {d: 'move', line: 4, name: 'd.png', need: 52, min: 70, minOf: 'run'},
           'not a record',
@@ -264,7 +313,13 @@ describe('US-048 AC-7: the undefined kind warns (IMAGE_KIND_UNDEFINED)', () => {
 
   it('no kinds defined: "(no kinds defined)"', () => {
     expect(
-      imageKindWarning({line: 3, name: 'map.png', kind: 'flavour', defined: [], min: 70}),
+      imageKindWarning({
+        line: 3,
+        name: 'map.png',
+        kind: 'flavour',
+        defined: [],
+        min: 70,
+      }),
     ).toEqual({
       code: 'IMAGE_KIND_UNDEFINED',
       message:
@@ -318,7 +373,11 @@ describe('US-048 AC-8 seam (#213): the entry illustration carries its effective 
       '',
       entry(
         '### Fen Hare',
-        ['might: 4', `illustration: "${illustration}"`, 'layout: spread-landscape'],
+        [
+          'might: 4',
+          `illustration: "${illustration}"`,
+          'layout: spread-landscape',
+        ],
         ['Fen hares are quick and shy.'],
       ),
     ].join('\n');
@@ -363,7 +422,10 @@ describe('US-048 AC-9, AC-10: dropped where minScale does not apply; captions cl
   });
 
   it('a recognized piece never appears in the caption; the rest stays caption', async () => {
-    const {typ} = await convertWith('![[map.png|min 40%|a map of the vale]]', {});
+    const {typ} = await convertWith(
+      '![[map.png|min 40%|a map of the vale]]',
+      {},
+    );
     expect(typ).toContain('a map of the vale');
     const figure = typ.split('\n').find((l) => l.includes('caption:'));
     expect(figure).toBeDefined();

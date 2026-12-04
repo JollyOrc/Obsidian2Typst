@@ -80,11 +80,7 @@ export function kindsTextToValue(text: string): unknown {
  * (`diagram: 90, flavour: 40`); anything else as before (`String(value)`).
  */
 export function kindsValueToText(value: unknown): string {
-  if (
-    typeof value !== 'object' ||
-    value === null ||
-    Array.isArray(value)
-  ) {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return String(value);
   }
   return Object.entries(value as Record<string, unknown>)

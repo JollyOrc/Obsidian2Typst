@@ -416,7 +416,10 @@ describe('US-048 AC-13 (#215): the preview compiles the export’s text — the 
   ].join('\n');
 
   it('US-048 AC-13: the preview request’s source is the export’s typ and its `#fit-flow` call carries the kind’s min (0.4), kind and minof', async () => {
-    const {deps, vault, data} = await rig(KIND_NOTE, [NOTE, 'Sample/assets/map.png']);
+    const {deps, vault, data} = await rig(KIND_NOTE, [
+      NOTE,
+      'Sample/assets/map.png',
+    ]);
     vault.files.set(`${FOLDER}/A5 kinds.md`, KIND_PRESET);
     await deps.presets.load();
     data.activePreset = 'A5 kinds';

@@ -173,13 +173,9 @@ describe('US-048 AC-6/AC-7 (#214) the per-picture warnings reach the export and 
   it('US-048 AC-6/AC-7: the export report names the picture’s floor and warns IMAGE_KIND_UNDEFINED with the defined kinds', async () => {
     const host = new FakeHost();
     const result = await runExport(
-      options(
-        host,
-        compilerWith([PICTURE_FLOAT, KIND_UNDEFINED]),
-        [],
-        false,
-        {imageKinds: KINDS},
-      ),
+      options(host, compilerWith([PICTURE_FLOAT, KIND_UNDEFINED]), [], false, {
+        imageKinds: KINDS,
+      }),
     );
     expect(result).toEqual({status: 'exported'});
     const text = report(host);

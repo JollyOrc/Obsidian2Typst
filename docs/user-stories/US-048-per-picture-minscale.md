@@ -1,8 +1,8 @@
 # US-048 — Per-picture minScale: named kinds (`kind <name>`, preset `images.kinds`) and the `min N%` override
 
-**Status:** Ready (2026-12-04)
+**Status:** Done (0.22.0, 2026-12-04; M40 + book run passed 2026-12-04)
 **Introduced:** 0.22.0
-**Implemented:** —
+**Implemented:** 0.22.0 (#211–#215)
 **Supersedes:** — (extends US-028 AC-1/AC-2 and US-031/US-032 image fit; amends the
 warning texts of US-047 AC-1/AC-5 to name the picture's effective min)
 
