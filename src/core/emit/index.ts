@@ -19,7 +19,10 @@ export {
   FIT_IMAGE_HELPER,
   IMAGE_FACT_LABEL,
   fitDecisionWarnings,
+  imageKindWarning,
   imageRequest,
+  parseImagePieces,
+  type ImageRefPieces,
 } from './image';
 export {headingNumberingRule} from './heading';
 export {FOOTNOTE_RESTART_RULE, type NoteEnv} from './footnote';

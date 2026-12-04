@@ -1025,3 +1025,30 @@ never narrower than the slot, centred both ways. Green:
 below today, not centred vertically / horizontally, no page break, minDpi 0
 still capping, cap in cm, today's slot). Gate: unit 3042 passed + 1 todo,
 integration 747 passed, tooling 160 passed.
+
+## US-048 — per-picture minScale: kinds (`kind <name>` + `images.kinds`) and the `min N%` override (G2, 2026-12-04)
+
+G4 #211 done 2026-12-04 (reference parsing): green — AC-1 the `min N%`
+override in both reference forms (embed `![[..]]`, markdown `![..](..)`;
+accepted `min 40%`/`min 40`/`min40%`, rejected `min 5%`/`min 105%`/`minx`/
+`minimum 40%` stay caption); AC-2/AC-4 `kind <name>` resolved against
+`images.kinds` on the settings, case-insensitive, override wins over kind,
+`min 100%` → `min: 1`, the fit-flow `min:` carries the effective min;
+AC-6 `fitDecisionWarnings` with `minOf: 'picture'` says "minScale for this
+picture is 40 %", without it the US-047 form; AC-7 the `imageKindWarning`
+export (IMAGE_KIND_UNDEFINED, defined kinds listed, no kinds → "(no kinds
+defined)"); AC-9/AC-10 a heading image drops the piece, captions stay
+clean; AC-12 `|300` + `min 40%` keeps both (`min: 0.4`, `width: 225pt`).
+Red (16 → 3, all AC-3 = #212 preset parsing): the preset list parses into
+`fields.images.kinds`, an illegal name and out-of-range values are settings
+errors naming `images.kinds.<name>`. Green guards: preset minScale fallback
+without pieces, no-kinds parse unchanged, the US-047 "for this run"
+sentence, unrecognized pieces staying caption. One test corrected at G4
+(SCAR-007): the markdown-form case uses `assets/map.png`, which resolves
+from the note's folder — a bare `map.png` is a missing image for the
+markdown form (the embed form resolves by name) and never reaches the fit
+call. AC-8 (entries), AC-11 (fit) and the AC-14 composed cases are
+end-to-end with the code tickets #213/#215 (G4).
+
+- `tests/unit/us-048-per-picture-minscale.test.ts` (20; 3 red = AC-3/#212,
+  17 green incl. the 4 guards):

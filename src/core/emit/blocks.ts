@@ -354,6 +354,8 @@ interface Reserve {
 interface BlockFit {
   min: number;
   sides: boolean;
+  /** US-048 #211: the preset `images.kinds`, to resolve `kind <name>` per picture. */
+  kinds?: Record<string, number>;
   /** Top-level blocks whose images never float (the back notes, decision 7). */
   noFloat: ReadonlySet<BlockNode>;
   /** US-031 AC-13: top-level blocks whose images are written without fit. */
@@ -420,6 +422,7 @@ function fitOf(
   return {
     min: env.fit.min,
     sides: env.fit.sides,
+    kinds: env.fit.kinds,
     floats: reserve === null,
     reserve: reserve === null ? null : reserveText(reserve),
     breakAfter: reserve === null && breakAfter,

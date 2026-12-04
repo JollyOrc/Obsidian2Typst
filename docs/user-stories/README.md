@@ -66,6 +66,7 @@ Update the index table below whenever a story is added or its status changes.
 | [US-045](US-045-note-preset.md) | A note names its preset (`typst-preset`): export, dialog, preview; a menu to set it (release 0.19.0) | Done (0.19.0, 2026-11-26; M36 passed) | #191, #192, #193, #194; control project NS-1 to NS-9; Vault Compiler US-7.5 |
 | [US-046](US-046-contract-samples.md) | Contract samples shared with the Vault Compiler and Game Card Creator; block names from constants | Ready (2026-12-02) | |
 | [US-047](US-047-fit-feedback-and-lone-pictures.md) | Fit feedback ("needs N %") on moved pictures; a picture alone on its run-on page grows up to `minDpi`; amendment: the run-on fallback tries down to `minScale`, `scale` = drawn, AC-7 from the drawn text end | Done (M39 + book run passed 2026-12-03; 0.21.0) | #208, #209, #210, #211 |
+| [US-048](US-048-per-picture-minscale.md) | Per-picture minScale: named kinds (`kind <name>` + preset `images.kinds`) and the `min N%` override in the reference; warnings name the picture's effective min; new `IMAGE_KIND_UNDEFINED` | Ready (G3 done 2026-12-04) | #211, #212, #213, #214, #215 |
 
 ### Backlog
 

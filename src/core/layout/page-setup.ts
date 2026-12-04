@@ -120,6 +120,12 @@ export interface ImagesSettings {
    * merged settings are as before; `MIN_DPI_BUILTIN` applies otherwise.
    */
   minDpi?: number;
+  /**
+   * US-048 AC-3 (#212 parses it from the preset): named per-picture minimum
+   * scales in percent (whole 10 to 100, names case-insensitive). Carried on
+   * the settings so #211 can resolve a `kind <name>` piece against it.
+   */
+  kinds?: Record<string, number>;
 }
 
 /** US-034 AC-1: the built-in `images.minDpi`. */

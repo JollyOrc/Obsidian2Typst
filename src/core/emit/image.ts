@@ -12,7 +12,7 @@ import {
   type AssetResolver,
 } from '../assets';
 import type {ImageNode, WikilinkNode} from '../parse';
-import type {EmitContext} from './context';
+import type {EmitContext, Warning} from './context';
 import {FIT_DECISION_LABEL, IMAGE_FACT_LABEL} from './fit-label';
 import {escapeMarkup} from './escape-markup';
 import {typstString} from './typst-string';
@@ -45,6 +45,8 @@ export interface ImageFit {
   sides: boolean;
   floats: boolean;
   reserve: string | null;
+  /** US-048 #211: the preset `images.kinds` (percent), to resolve `kind <name>`. */
+  kinds?: Record<string, number>;
 }
 
 /**
@@ -199,12 +201,38 @@ export function fitDecisionWarnings(
  * numbers, so an older engine's record never gets a made-up number.
  */
 function needSentence(value: object): string {
-  const {need, min} = value as Record<string, unknown>;
+  const {need, min, minOf} = value as Record<string, unknown>;
   if (!Number.isInteger(need) || !Number.isInteger(min)) return '';
   if ((need as number) < 10) {
     return '. It does not fit there at any allowed scale (10–100 %).';
   }
-  return `. It needs ${String(need)} % to fit there; minScale for this run is ${String(min)} %.`;
+  // US-048 AC-6 (#214): a record with `minOf: 'picture'` names that picture's
+  // own floor; without it the US-047 "for this run" text stays.
+  const whose = minOf === 'picture' ? 'this picture' : 'this run';
+  return `. It needs ${String(need)} % to fit there; minScale for ${whose} is ${String(min)} %.`;
+}
+
+/**
+ * US-048 AC-7 (#214): the warning of a `kind <name>` piece whose name is not
+ * in `images.kinds`. Pure; the caller reports it. `defined` lists the kinds as
+ * the preset names them, `min` is the fallback preset minScale (whole %).
+ */
+export function imageKindWarning(rec: {
+  line: number;
+  name: string;
+  kind: string;
+  defined: readonly string[];
+  min: number;
+}): Warning {
+  const list =
+    rec.defined.length > 0
+      ? `defined: ${rec.defined.join(', ')}`
+      : 'no kinds defined';
+  return {
+    code: 'IMAGE_KIND_UNDEFINED',
+    message: `Image "${rec.name}" names kind "${rec.kind}", which is not defined in images.kinds (${list}); using the preset minScale ${String(rec.min)} %.`,
+    line: rec.line,
+  };
 }
 
 type EmbedNode = WikilinkNode & {kind: 'embed'};
@@ -215,6 +243,63 @@ export type AnyImageNode = ImageNode | EmbedNode;
 interface Size {
   width: number;
   height: number | null;
+}
+
+/**
+ * US-048 #211 (AC-1, AC-2, AC-9, AC-10): the recognized pieces of one image
+ * reference's `|`-split parts, taken out before the caption is formed, so a
+ * recognized piece never reaches the caption in any context (fit, heading,
+ * table, cover, footnote, link). Pure (SCAR-031). `min` is the whole percent
+ * of an accepted `min N%` piece (`min 40%`, `min 40`, `min40%`; whitespace
+ * flexible; N whole 10–100; anything else stays in `rest`), `kind` the name
+ * of an accepted `kind <name>` piece as written (letters, digits, hyphens).
+ * The first recognized piece of each kind wins.
+ */
+export interface ImageRefPieces {
+  min: number | null;
+  kind: string | null;
+  rest: string[];
+}
+
+export function parseImagePieces(parts: readonly string[]): ImageRefPieces {
+  let min: number | null = null;
+  let kind: string | null = null;
+  const rest: string[] = [];
+  for (const part of parts) {
+    const t = part.trim();
+    const m = /^min\s*(\d{1,3})\s*%?$/i.exec(t);
+    if (m !== null) {
+      const n = Number(m[1]);
+      if (n >= 10 && n <= 100) {
+        if (min === null) min = n;
+        continue;
+      }
+    }
+    const k = /^kind\s+([A-Za-z0-9][A-Za-z0-9-]*)$/i.exec(t);
+    if (k !== null) {
+      if (kind === null) kind = k[1] as string;
+      continue;
+    }
+    rest.push(part);
+  }
+  return {min, kind, rest};
+}
+
+/**
+ * US-048 #211 (AC-4, wired minimally for #213): the effective min of one
+ * picture as a fraction — its own `min N%` override, else its kind's value in
+ * `images.kinds` (case-insensitive; an undefined kind falls back), else the
+ * call's preset `min`.
+ */
+function effectiveMin(pieces: ImageRefPieces, fit: ImageFit): number {
+  if (pieces.min !== null) return pieces.min / 100;
+  if (pieces.kind !== null && fit.kinds !== undefined) {
+    const wanted = pieces.kind.toLowerCase();
+    for (const [name, value] of Object.entries(fit.kinds)) {
+      if (name.toLowerCase() === wanted) return value / 100;
+    }
+  }
+  return fit.min;
 }
 
 /** US-003 AC-2c: `N` or `NxM` with whole numbers; null when not a size. */
@@ -366,6 +451,10 @@ export function emitImage(
     caption = '';
     parts = (node.alias ?? '').split('|');
   }
+  // US-048 #211: the `min N%` / `kind <name>` pieces leave the caption in
+  // every context (fit or not); unrecognized pieces stay caption as today.
+  const ref = parseImagePieces(parts);
+  parts = ref.rest;
   let alt: string | null = null;
   for (const part of parts) {
     const found = sizeOf(part.trim());
@@ -395,7 +484,7 @@ export function emitImage(
       `<${label}>`,
       String(node.line),
       typstString(target),
-      `min: ${fit.min}`,
+      `min: ${effectiveMin(ref, fit)}`,
       `sides: ${fit.sides}`,
       `floats: ${fit.floats}`,
     ];

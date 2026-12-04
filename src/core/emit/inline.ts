@@ -247,6 +247,7 @@ function tokensOf(
             sides: outer.fit.sides,
             floats: outer.fit.floats && !(last && outer.fit.breakAfter),
             reserve: outer.fit.reserve,
+            kinds: outer.fit.kinds,
           };
     return [{t: 'block', value: emitImage(node, ctx, outer.assets, fit)}];
   }

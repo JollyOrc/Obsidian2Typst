@@ -207,11 +207,12 @@ function imageFit(
   | {
       min: number;
       sides: boolean;
+      kinds?: Record<string, number>;
       noFloat: ReadonlySet<BlockNode>;
       plain: ReadonlySet<BlockNode>;
     }
   | undefined {
-  const {minScale} = {...DEFAULT_IMAGES, ...settings.images};
+  const {minScale, kinds} = {...DEFAULT_IMAGES, ...settings.images};
   if (minScale >= 100) return undefined;
   const start =
     arranged.backNotes === null
@@ -220,6 +221,7 @@ function imageFit(
   return {
     min: minScale / 100,
     sides: settings.page.facingPages,
+    kinds,
     noFloat: new Set(arranged.blocks.slice(start)),
     // US-031 AC-13 (G0-C5): the entries' bodies are written without fit.
     plain,
