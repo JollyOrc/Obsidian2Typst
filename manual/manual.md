@@ -330,7 +330,7 @@ allowed then shows its message as a notice.
 | Book | Roman folios in the front matter | switch | — |
 | Book | Signatures | gear | Pages per signature |
 | Book | Contents | gear | Contents depth, title, page numbers, dot leaders |
-| Book | Image fit | gear | Smallest image size |
+| Book | Image fit | gear | Smallest image size, Image kinds |
 | Book | Print resolution | gear | Minimum print resolution |
 
 The built-in value of every setting:
@@ -363,6 +363,7 @@ The built-in value of every setting:
 | Contents title | `Contents` | Title above the table of contents. | [Book structure](book-structure.md#table-of-contents) |
 | Contents page numbers, Contents dot leaders | on | Page numbers and dots in the table of contents. | [Book structure](book-structure.md#table-of-contents) |
 | Smallest image size | 100 | How far an image may shrink to stay with its text, 10 to 100 %. | [Images and the cover](images-and-cover.md#keeping-images-with-their-text) |
+| Image kinds | none | Named smallest sizes for `kind <name>` pictures, `name: value` (10 to 100 % each). | [Images and the cover](images-and-cover.md#a-smallest-size-per-picture) |
 | Minimum print resolution | 300 | Images printing below this dpi are reported; 0 turns the check off. | [Entries](entries.md#print-checks) |
 
 The **Fonts** window lists the bundled fonts and the fonts in the font

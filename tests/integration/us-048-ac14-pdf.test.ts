@@ -5,7 +5,9 @@
 // 035); every sweep asserts its invariant on EVERY case it visits (SCAR-023).
 // Cases 6, 7, 10, 11, 12 of AC-14 are pinned at the pure seam in
 // tests/unit/us-048-per-picture-minscale.test.ts (named in
-// docs/technical/tests.md).
+// docs/technical/tests.md). AC-8 (#215) both reference forms in the entry
+// illustration line end-to-end: the embed form in cases 3 and 4, the markdown
+// form in its own case here.
 // Source of truth: docs/user-stories/US-048-per-picture-minscale.md.
 import {afterAll, describe, expect, it} from 'vitest';
 import {entryLayoutWarnings} from '../../src/core/entries/report';
@@ -382,6 +384,53 @@ describe('US-048 AC-14 cases 3, 4 — the entry run-on illustration with the rea
     expect((runOn as EntryEnd).kind).toBe('flavour');
     expect((runOn as EntryEnd).minOf).toBe('picture');
     expect((runOn as EntryEnd).need ?? 100).toBeLessThan(40);
+  });
+
+  it('AC-8 (#215), both reference forms end-to-end: the markdown form in the illustration line — `![credit|kind flavour](assets/l-wide.png)` — shrinks to the kind’s min instead of running on, the credit keeps the alt only', async () => {
+    const H = 'Glass Mantis';
+    const KINDS = {flavour: 40};
+    // Find a position that runs on at min 70 with a need of at least 40
+    // (the embed form of the same picture; SCAR-023: assert on every case).
+    let hit: {n: number; need: number} | undefined;
+    for (let n = 8; n <= 56 && hit === undefined; n++) {
+      const run = await compileE(
+        chapter(e(H, 'spread-landscape', n, '![[l-wide.png]]')),
+      );
+      const end = endOf(run.c, H);
+      if (end.runOn === 'image' && (end.need ?? 0) >= 40)
+        hit = {n, need: end.need ?? 0};
+    }
+    expect(
+      hit,
+      'a run-on case with need >= 40 at min 70 reached (SCAR-023)',
+    ).toBeDefined();
+    const {n} = hit as {n: number; need: number};
+    // The markdown reference form in the same illustration line.
+    const run = await compileE(
+      chapter(
+        e(
+          H,
+          'spread-landscape',
+          n,
+          '![Illustrated by A. Nobody|kind flavour](assets/l-wide.png)',
+        ),
+      ),
+      {kinds: KINDS},
+    );
+    const p = placeOf(run.c, H);
+    const end = endOf(run.c, H);
+    expect(end.runOn, `n = ${n}: no run-on at the kind's floor`).toBeUndefined();
+    expect(end.page, `n = ${n}`).toBe(p.page + 1);
+    expect(overflowOf(run, H), `n = ${n}: no warning`).toEqual([]);
+    expect(p.scale ?? 0, `n = ${n}: drawn at a step >= 40`).toBeGreaterThanOrEqual(40);
+    // The entries call's img dict: the markdown form parsed, the `kind` piece
+    // out of the credit, the effective min of the kind carried (AC-5/AC-8).
+    const typ = (run.c.result as {typ: string}).typ;
+    const m = /img: \(path: "assets\/l-wide\.png"[^)]*\)/.exec(typ);
+    expect(m, 'the img dict of the entries call').not.toBeNull();
+    expect(m?.[0]).toContain('credit: [Illustrated by A. Nobody]');
+    expect(m?.[0]).not.toContain('kind flavour]');
+    expect(m?.[0]).toContain('min: 40, kind: "flavour", minOf: "picture"');
   });
 
   it('case 4: a run-on entry illustration with `min 100%` runs on (never shrinks to share) and the warning names 100', async () => {

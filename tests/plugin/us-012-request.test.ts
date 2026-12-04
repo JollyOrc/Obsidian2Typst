@@ -401,3 +401,50 @@ describe('US-012 AC-13 fonts, active preset and edge-case names at the new call 
     expect(expected.length).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe('US-048 AC-13 (#215): the preview compiles the export’s text — the fit min itself is the effective one', () => {
+  const KIND_NOTE = '# Rules\n\n![[map.png|kind flavour]]\n';
+  const KIND_PRESET = [
+    '---',
+    'schemaVersion: 1',
+    'images:',
+    '  minScale: 70',
+    '  kinds:',
+    '    flavour: 40',
+    '---',
+    '',
+  ].join('\n');
+
+  it('US-048 AC-13: the preview request’s source is the export’s typ and its `#fit-flow` call carries the kind’s min (0.4), kind and minof', async () => {
+    const {deps, vault, data} = await rig(KIND_NOTE, [NOTE, 'Sample/assets/map.png']);
+    vault.files.set(`${FOLDER}/A5 kinds.md`, KIND_PRESET);
+    await deps.presets.load();
+    data.activePreset = 'A5 kinds';
+    const exported: ExportRequest[] = [];
+    await exportCurrentNote({
+      ...deps,
+      exportDialog: async (r) => ({preset: r.preset, folder: '/out'}),
+      run: async (request) => {
+        exported.push(request);
+        return {status: 'exported'};
+      },
+      notice: () => undefined,
+    });
+    const prepared = await preparePreview(deps, NOTE, {
+      downsample: async () => null,
+    });
+    if (!prepared.ok) throw new Error(prepared.error);
+    // Preview = export: one preparation, one Typst text (SCAR-046).
+    expect(prepared.request.source).toBe((exported[0] as ExportRequest).typ);
+    // … and the fit min in that text is the picture’s effective min.
+    const call = prepared.request.source
+      .split('\n')
+      .map((l) => l.trim())
+      .find((l) => l.startsWith('#fit-flow('));
+    expect(call).toBeDefined();
+    expect(call).toContain('min: 0.4');
+    expect(call).toContain('kind: "flavour", minof: "picture"');
+    // The defined kinds ride along for the preview’s IMAGE_KIND_UNDEFINED count.
+    expect(prepared.imageKinds).toEqual({flavour: 40});
+  });
+});

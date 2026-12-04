@@ -7,6 +7,7 @@
 - [Images in the note](#images-in-the-note)
 - [How images are found and copied](#how-images-are-found-and-copied)
 - [Keeping images with their text](#keeping-images-with-their-text)
+- [A smallest size per picture](#a-smallest-size-per-picture)
 - [The cover](#the-cover)
 
 ## Images in the note
@@ -95,10 +96,11 @@ export, even in strict mode.
 
 Both say how small the image would have had to be to stay after its text:
 `It needs 52 % to fit there; minScale for this run is 70 %.` Below 10 %
-they say `It does not fit there at any allowed scale (10–100 %).` The
-number holds for that image in this run's layout: when you lower
-`images.minScale` to it, this image stays, but the images after it may then
-fall differently.
+they say `It does not fit there at any allowed scale (10–100 %).` When the
+picture has its own floor (see below), the sentence names that floor instead:
+`minScale for this picture is 40 %.` The number holds for that image in this
+run's layout: when you lower `images.minScale` to it, this image stays, but
+the images after it may then fall differently.
 
 Rarely, after a floated image the next paragraph does not fit in the gap
 either, and the gap stays.
@@ -120,6 +122,61 @@ note once more with image fit off (as `images.minScale: 100`) and reports
 `IMAGE_FIT_OFF`; your images are then at their full size, as without the
 rule. The preview compiles only once, so in a long book it may differ from
 the export.
+
+## A smallest size per picture
+
+One global `images.minScale` gives every picture the same floor. A single
+picture can override it with a `min N%` piece in its reference, or name a
+**kind** whose value comes from the preset's `images.kinds` list — both work
+in the embed form and the Markdown form:
+
+| In the note | Meaning |
+| --- | --- |
+| `![[map.png\|min 40%]]` | this picture may shrink to 40 % |
+| `![[map.png\|min 40%\|A map]]` | same, with the caption `A map` |
+| `![A map\|min 40%](assets/map.png)` | same, Markdown form |
+| `![[map.png\|kind flavour]]` | this picture uses the kind `flavour`'s value |
+| `![[map.png\|kind diagram\|min 40%]]` | both: the `min 40%` override wins |
+
+Accepted `min` forms are `min 40%`, `min 40` and `min40%`, with `N` a whole
+number from 10 to 100. Anything else (`min`, `min 5%`, `min 105%`, `minx`,
+`minimum 40%`) is not an override and stays part of the caption. A
+recognized `min N%` or `kind <name>` piece never appears in the caption.
+
+The kinds are defined in the preset, and editable in the settings tab as
+**Image kinds** beside **Smallest image size** (`diagram: 90, flavour: 40`):
+
+```yaml
+images:
+  minScale: 70
+  kinds:
+    diagram: 90
+    flavour: 40
+```
+
+Names are letters, digits and hyphens, case-insensitive (`Diagram` =
+`diagram`); values are whole numbers 10 to 100. Any other name or value is a
+settings error naming the path (`images.kinds.<name>`). No `kinds` group
+means no kinds defined.
+
+The **effective min** of a picture is its own `min N%` override, else its
+kind's value in `images.kinds`, else the preset `images.minScale`. The fit
+shrinks the picture only down to its effective min: with `minScale: 70` and
+`flavour: 40`, a `kind flavour` picture shrinks to 40 % before it floats,
+while a `kind diagram` picture only to 90 %. `min 100%` means the picture
+never shrinks to share a page — it floats or moves instead; a picture larger
+than a page is still shrunk to fit one page and is never drawn oversized or
+clipped. An Obsidian size (`|300`) still stops growth as today; with both,
+`|300` and `min 40%`, the picture shrinks to fit but not below 40 %.
+
+A `kind <name>` that is not in `images.kinds` warns `IMAGE_KIND_UNDEFINED`
+(listing the defined kinds) and the picture uses the preset `images.minScale`.
+Where minScale does not apply — the cover, table cells, links, headings,
+footnotes — the pieces are dropped from the caption, have no effect and give
+no warning.
+
+The preview shows the same effective min, the same fit decisions and the same
+warnings as the export.
 
 ## The cover
 

@@ -1117,3 +1117,32 @@ ENTRY_OVERFLOW name the picture form; IMAGE_KIND_UNDEFINED row aligned with the
 emitted text) and `manual/warnings.md` (new row, amended rows, strict-mode
 never-stop list). Mutation sanity (SCAR-023): flipping the `minOf === 'picture'`
 branch in `fitKindWarnings` was killed by 6 tests, reverted.
+
+G4 #215 done 2026-12-04 (entry illustrations + preview = export + docs): green —
+AC-8 both reference forms in the entry illustration line verified end-to-end on
+the real compiler: new case in `tests/integration/us-048-ac14-pdf.test.ts` (8 →
+9 tests) — a `spread-landscape` entry with the markdown form
+`![Illustrated by A. Nobody|kind flavour](assets/l-wide.png)` shrinks to the
+kind's 40 % instead of running on, the entries call's `img` dict carries
+`credit: [Illustrated by A. Nobody], min: 40, kind: "flavour", minOf: "picture"`
+(the embed form is AC-14 cases 3 and 4, incl. the run-on `ENTRY_OVERFLOW`
+naming `minScale for this picture is 100 %`); the AC-8 seam in both forms stays
+pinned in the unit file (30 tests). AC-13 preview = export: new test in
+`tests/plugin/us-012-request.test.ts` — the preview request's source is
+byte-identical to the export's typ and its `#fit-flow` call carries the
+effective min (`min: 0.4`, `kind: "flavour", minof: "picture"`),
+`PreviewChecks.imageKinds` rides along (#214); the preview's warning count with
+the picture form was pinned at #214 in `us-028-fit-warnings`. AC-15 docs:
+`manual/images-and-cover.md` (new "A smallest size per picture" section),
+`manual/entries.md`, `manual/presets.md`, `manual/manual.md`;
+`manual/warnings.md` + `docs/technical/warning-codes.md` consistent from #214.
+Final AC → test map: AC-1/2/4/9/10/12 unit (both forms, accepted/rejected,
+precedence, captions); AC-3 unit (preset parse/validation) + settings-tab tests
+from #212; AC-5 unit (call args + img dict) + integration records; AC-6 unit +
+`us-028-fit-warnings`/`us-032-entry-report-export` plugin paths + integration
+cases 1/4; AC-7 unit (`imageKindWarning`, `fitKindWarnings`) + plugin strict +
+preview count; AC-8 unit seam (both forms) + integration cases 3, 4 and the
+#215 both-forms case; AC-11/AC-12 integration cases 5, 13; AC-13 plugin
+`us-012-request` (#215) + `us-028-fit-warnings` (#214); AC-14: cases 1, 2, 5,
+8, 9, 13 + 3, 4 + AC-8 both-forms in `us-048-ac14-pdf.test.ts` (9 tests), cases
+6, 7, 10, 11, 12 in the unit file (30 tests). US-048 code complete.

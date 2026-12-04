@@ -332,6 +332,8 @@ toc:
 # Images
 images:
   minScale: 100                  # 10 to 100 (%)
+  kinds:                         # named smallest sizes, for `kind <name>`
+    flavour: 40                  # name: 10 to 100 (%); optional
 
 # Detail rows (preset notes only)
 details:
@@ -360,5 +362,6 @@ details:
 | `book.*` | signature 0, roman off, first chapter `left`, both headings `hidden` | see guide | [Book structure](book-structure.md) |
 | `toc.*` | depth 0, title `Contents`, page numbers and dot leaders on | see guide | [Book structure](book-structure.md#table-of-contents) |
 | `images.minScale` | `100` | whole number 10 to 100 | [Images and the cover](images-and-cover.md#keeping-images-with-their-text) |
+| `images.kinds` | no group | `name: value` list; names letters, digits, hyphens (case-insensitive), values whole 10 to 100 | [Images and the cover](images-and-cover.md#a-smallest-size-per-picture) |
 | `details.*` | no group: no row; colour `#7a4a2e`, 9.5 pt | `items` (a list of `{key, icon, icons, label, labels}`), `color` `#rrggbb`, `size` in pt | [Detail rows](details.md) |
 | `group` | none | text | [Groups](#groups) |

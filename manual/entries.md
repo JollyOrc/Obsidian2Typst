@@ -56,7 +56,12 @@ Fen hares are quick and shy. They live in reed beds and flee at the first sound.
   a link as its text.
 - `attacks` is a list of `name: dice` items; `skills` and `tags` are lists.
 - `illustration` is one image, `![credit](path)` or `![[path|credit]]`; the
-  credit is printed as a small caption under the picture.
+  credit is printed as a small caption under the picture. The reference may
+  also carry a `min N%` or `kind <name>` piece (as in
+  [Images and the cover](images-and-cover.md#a-smallest-size-per-picture)):
+  `illustration: "![[spider.png|kind flavour]]"`. The piece leaves the
+  credit, and the picture's smallest size is its own `min N%`, else its
+  kind's value in `images.kinds`, else `entries.image.minScale`.
 - `layout` chooses the [layout](#layouts); missing means `auto`.
 - One block per heading, never inside a quote, callout or list.
 
@@ -190,8 +195,10 @@ credit below it), centred both ways — but no wider than its pixel width at
 limit) and never smaller than its slot. The page's layout does not change.
 `ENTRY_OVERFLOW` then says `the illustration runs on to its own page` and
 how small it would have had to be to stay under the text:
-`It needs 62 % to fit; minScale for this run is 70 %.` The number holds for
-that entry in this run's layout.
+`It needs 62 % to fit; minScale for this run is 70 %.` — or `minScale for
+this picture is 40 %.` when the illustration line has its own `min N%` or a
+`kind` (the sentence always names the floor that applied to that picture).
+The number holds for that entry in this run's layout.
 
 A **portrait illustration** is laid out two ways and the one that shows it
 larger is used: **columns** (the text in a 45 % column, the picture in 55 %
@@ -201,7 +208,10 @@ least as large as the column picture at `entries.image.minScale`; with no
 text left, the picture fills the page, centred.
 
 An illustration is scaled to fit its place and never cropped. To make an
-entry fit, it may shrink down to `entries.image.minScale` (built-in 70 %).
+entry fit, it may shrink down to `entries.image.minScale` (built-in 70 %) —
+or further, down to the floor of its own `min N%` piece or `kind <name>`
+(see [Images and the cover](images-and-cover.md#a-smallest-size-per-picture);
+override → kind → `entries.image.minScale`).
 An entry that still does not fit runs on to the next page; that page's
 header reads `<heading> (continued)` and you get `ENTRY_OVERFLOW`. For
 portrait columns it adds the scale at which they would fit (in 5 % steps,
