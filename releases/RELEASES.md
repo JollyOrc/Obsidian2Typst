@@ -2,6 +2,7 @@
 
 | Version | Release Notes | Download |
 |---------|---------------|----------|
+| v0.23.0 | [release notes](v0.23.0.md) | [⬇ GitHub release 0.23.0](https://github.com/JollyOrc/Obsidian2Typst/releases/tag/0.23.0) |
 | v0.22.0 | [release notes](v0.22.0.md) | [⬇ GitHub release 0.22.0](https://github.com/JollyOrc/Obsidian2Typst/releases/tag/0.22.0) |
 | v0.21.0 | [release notes](v0.21.0.md) | [⬇ GitHub release 0.21.0](https://github.com/JollyOrc/Obsidian2Typst/releases/tag/0.21.0) |
 | v0.20.0 | [release notes](v0.20.0.md) | [⬇ GitHub release 0.20.0](https://github.com/JollyOrc/Obsidian2Typst/releases/tag/0.20.0) |

@@ -1,8 +1,8 @@
 # US-049 — Retry unsettled images after a settled pinned compile
 
-**Status:** Ready (2026-12-04; G0+G1+G2+G3 done 2026-12-04)
+**Status:** Done (0.23.0, 2026-12-04; M41 + book run passed 2026-12-04 — IMAGE_FIT_UNSETTLED 12 → 3 on the book)
 **Introduced:** 0.23.0
-**Implemented:** —
+**Implemented:** 0.23.0 (#216–#218)
 **Supersedes:** — (extends the settle loop of US-028 AC-15/AC-20; no fit decision changes)
 
 ---
