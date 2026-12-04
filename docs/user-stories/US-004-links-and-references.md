@@ -111,7 +111,9 @@
   Matching uses the one resolver of AC-8b (decided by the user 2026-10-16: the
   same rules for wikilinks, `.md` links and `#anchor` links). The target is the
   text after the last `#`, or the file part when there is no `#`; the text is
-  the alias, else the target. A block reference (`[[Note#^id]]`) is never a
+  the alias, else the target. *Changed by US-050 AC-3 (2026-12-04): the target
+  is the whole anchor, read as a heading path (`Two#Intro`) when it matches
+  no heading as a whole; the shown text stays the last part.* A block reference (`[[Note#^id]]`) is never a
   heading: it is unresolved (AC-4). If several headings match, the first in
   document order is used and warning `LINK_AMBIGUOUS` is reported (AC-10).
 

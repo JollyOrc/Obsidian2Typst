@@ -91,7 +91,7 @@ report are still written. Errors usually come from a
 | --- | --- |
 | `HTML_UNSUPPORTED` | An HTML tag other than `<u>`, `<span>`, `<br>` was dropped; its text is kept. |
 | `COMMENT_DROPPED` | HTML comments were removed (one warning with the count). |
-| `HEADING_LEVEL_SKIPPED` | A heading level was skipped, e.g. from 1 to 3. |
+| `HEADING_LEVEL_SKIPPED` | A heading level was skipped, e.g. from 1 to 3. Headings inside a quote or callout are left out of this check. |
 | `HEADING_EMPTY` | A heading without text was left out. |
 | `HEADING_RULE_NO_TERMS` | A glossary heading has no headings one level below it. |
 | `HEADING_IN_TERM` | A deeper heading inside a glossary term is printed without number. |
@@ -108,7 +108,7 @@ report are still written. Errors usually come from a
 | `IMAGE_FIT_OFF` | Image fit could not settle the layout in 30 compiles; the PDF was made without it (images at full size). |
 | `LAYOUT_NOT_SETTLED` | Typst could not finish the layout; page numbers, running headers and image places may be wrong. Also counted in the preview. |
 | `LINK_UNRESOLVED` | No heading matches a link; its text is printed without link. |
-| `LINK_AMBIGUOUS` | Several headings match a link; the first is used. |
+| `LINK_AMBIGUOUS` | Several headings match a link; the first is used. A heading path (`#Two#Intro`) names the one you mean. |
 | `LINK_URL_NOT_SPELLED` | A web link inside a heading gets no address footnote. |
 | `EMBED_NOTE_UNEXPANDED` | An embedded note (`![[Other note]]`) is not included; its name is printed. |
 | `TABLE_ROW_LONG` | A table row has more cells than the header; the extra cells are cut. |

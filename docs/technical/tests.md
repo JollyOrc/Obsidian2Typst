@@ -1254,7 +1254,7 @@ backup, sha256-verified restore): keepRetry tie-break `<=` mutant killed by
 unit tests, reverted, re-verified. US-049 code complete; G5 = M41 + book
 run + release 0.23.0 on the owner's word.
 
-## US-050 — heading paths in links, quoted headings in the level check (G2 2026-12-04; G4 #219 2026-12-04: AC-8 green; G4 #220 2026-12-04: AC-1 … AC-7 green)
+## US-050 — heading paths in links, quoted headings in the level check (G2 2026-12-04; G4 #219 2026-12-04: AC-8 green; G4 #220 2026-12-04: AC-1 … AC-7 green; G4 #221 2026-12-04: AC-9 green — all green)
 
 At G2 red until US-050 is implemented; every red test fails because the
 feature is missing (a path link is unresolved or goes to the first match;

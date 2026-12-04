@@ -37,10 +37,13 @@ Typst code).
 `#` to `######` become headings, numbered automatically (see
 [Page layout](page-layout.md#heading-numbering)). Every heading is a link
 target. Two headings with the same text are both printed; a link to that
-text goes to the first one (`LINK_AMBIGUOUS`).
+text goes to the first one (`LINK_AMBIGUOUS`), unless the link names it by a
+heading path (see [Links](#links)).
 
 A skipped level (`#` then `###`) is kept and reported
-(`HEADING_LEVEL_SKIPPED`). An empty heading is left out (`HEADING_EMPTY`).
+(`HEADING_LEVEL_SKIPPED`). Headings inside a quote or a callout are printed
+as usual but left out of this check: they neither get the warning nor count
+as the level the next heading is measured from. An empty heading is left out (`HEADING_EMPTY`).
 A heading under a glossary heading may become a glossary term, see
 [Glossary and heading rules](glossary-and-heading-rules.md).
 
@@ -85,6 +88,18 @@ PDF, optionally with the page number (see
 | `[[Tessera\|fighting]]` | the heading `Tessera`, shown as `fighting` |
 | `[x](#tessera)` | the heading `Tessera` |
 | `[x](Other%20note.md#Tessera)` | the heading `Tessera` in this note |
+
+**Heading paths.** When two headings have the same text, a link can name the
+one it means by the headings above it, separated by `#` — as Obsidian and
+the Vault Compiler write it. In a note with `## One` / `### Intro` and
+`## Two` / `### Intro`, `[[#Two#Intro]]` and `[x](#Two#Intro)` go to the
+second `Intro`. Headings in between may be skipped (`#Part B#Intro` finds an
+`Intro` two levels below `Part B`), a heading at the same level is not "above",
+and case does not matter. A heading inside a quote or callout can be the
+target of a heading path, but never one of the headings above it. A path that
+fits several headings goes to the first (`LINK_AMBIGUOUS`); one that fits
+none is printed as text (`LINK_UNRESOLVED`). A heading whose own text
+contains `#` is still found by its whole text first.
 
 Links to other notes are looked up as headings **of this note**. This suits a
 note that was compiled from several notes, where each note became a heading.

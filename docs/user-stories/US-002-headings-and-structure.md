@@ -157,7 +157,9 @@ built later, and links can point to chapters.
   followed by `#`) is never reported.
   Composed: in `# A`, `### B`, `##### C` two warnings are reported (B: 1→3,
   C: 3→5), in that order. Headings inside quotes and list items count in
-  document order (`# A` then `> ### B` warns 1→3). The jump is measured from
+  document order (`# A` then `> ### B` warns 1→3). *Changed by US-050 AC-8
+  (2026-12-04): headings inside quotes and callouts are left out of this
+  check and set no level; list items keep counting.* The jump is measured from
   the previous heading that was emitted (AC-7).
 
 - **AC-7 (empty heading):** `##` with no text emits no heading and one warning
