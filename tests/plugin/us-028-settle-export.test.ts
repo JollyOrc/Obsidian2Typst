@@ -260,12 +260,17 @@ describe('US-028 AC-20 a settled pinned compile is the result (amendment of 2026
         settled: true,
         fitDecisions: [dec(1, 'move', 1, 'full', 1), dec(2, 'float')],
       },
-      {settled: true},
+      // US-049 AC-1: the 1 unsettled image runs one single retry; it does
+      // not settle → rejected (AC-9), the loop's result stays the result.
+      {
+        settled: false,
+        fitDecisions: [dec(1, 'move', 1, 'full', 1), dec(2, 'float')],
+      },
     ]);
     const {fallback, calls} = fallbackNote();
     const result = await runExport(options(host, compiler, {fallback}));
     expect(result).toEqual({status: 'exported'});
-    expect(sources).toHaveLength(3);
+    expect(sources).toHaveLength(4);
     expect(sources[2]).toContain('#let o2t-fit-pinned = true');
     expect(calls).toEqual([]);
     // AC-17: the written .typ is the pinned compile's, with its PDF
@@ -289,9 +294,15 @@ describe('US-028 AC-20 a settled pinned compile is the result (amendment of 2026
     const {compiler, sources} = scripted([
       ...toPinned(),
       {settled: true, fitDecisions: twelve},
+      // US-049 AC-1, AC-6: 12 unsettled → 8 single retries + 1 pair; all
+      // scripted not to settle → rejected (AC-9), the loop's result stands.
+      ...Array.from({length: 9}, () => ({
+        settled: false,
+        fitDecisions: twelve,
+      })),
     ]);
     await runExport(options(host, compiler));
-    expect(sources).toHaveLength(3);
+    expect(sources).toHaveLength(12);
     expect(unsettledRows(report(host))).toHaveLength(12);
     expect(report(host)).toContain('| IMAGE_FIT_UNSETTLED | 12 |');
   });
@@ -312,6 +323,9 @@ describe('US-028 AC-20 a settled pinned compile is the result (amendment of 2026
     const {compiler} = scripted([
       ...toPinned(),
       {settled: true, fitDecisions: [dec(1, 'move', 1, 'full', 1)]},
+      // US-049 AC-1: the 1 unsettled image runs one single retry; it does
+      // not settle → rejected (AC-9), the loop's result is written.
+      {settled: false, fitDecisions: [dec(1, 'move', 1, 'full', 1)]},
     ]);
     const result = await runExport(
       options(host, compiler, {
@@ -640,7 +654,9 @@ describe('US-047 AC-4 the needed scale in a settled export', () => {
     const {compiler} = scripted([
       ...pinned,
       {settled: true, fitDecisions: [withNeed(1, 'move', 45, 'full')]},
-      {settled: true},
+      // US-049 AC-1: the 1 unsettled image runs one single retry; it does
+      // not settle → rejected (AC-9), the loop's result is exported.
+      {settled: false, fitDecisions: [withNeed(1, 'move', 45, 'full')]},
     ]);
     await runExport(options(host, compiler));
     const text = report(host);

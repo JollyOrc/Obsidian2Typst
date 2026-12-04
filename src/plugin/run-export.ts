@@ -5,13 +5,17 @@ import {
   FIT_COMPILE_LIMIT,
   IMAGE_FIT_OFF_WARNING,
   LAYOUT_NOT_SETTLED_WARNING,
+  RETRY_BUDGET_CAP,
   exportNames,
+  keepRetry,
   nextFitCompile,
+  retrySteps,
   unsettledFitWarnings,
   withFitHints,
   type CompileRequest,
   type CompileResult,
   type FitStep,
+  type RetryScore,
 } from '../core/compile';
 import type {AssetUse} from '../core/assets';
 import type {ExportProgress} from '../core/export-progress';
@@ -35,6 +39,8 @@ import {
   pageLayoutFailedWarning,
   withTwoPageRight,
 } from '../core/pdf/page-layout';
+import {openPdf} from '../core/pdf/reader';
+import {pageObjects} from '../core/pdf/text';
 import {
   entryLayoutWarnings,
   sectionWarnings,
@@ -402,8 +408,37 @@ interface Settled {
   result: CompileResult;
   source: string;
   fellBack: boolean;
-  /** US-028 AC-20: the result is a pinned compile of the loop that settled. */
+  /**
+   * US-028 AC-20: the result is a pinned compile that settled — the loop's
+   * own, or a kept US-049 retry (AC-7: its warnings are its own).
+   */
   pinned: boolean;
+}
+
+/**
+ * US-049 AC-3 (SCAR-024): the page count of a compiled PDF, read with the
+ * same reader the word-gap scan uses; 0 when the pages cannot be read (the
+ * keep rule then compares equal pages and rejects on the tie-break).
+ */
+function pageCountOf(pdf: Uint8Array): number {
+  try {
+    return pageObjects(openPdf(pdf)).length;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * US-049 AC-3: the score `keepRetry` compares — the settle state, the count
+ * of unsettled images (one per `IMAGE_FIT_UNSETTLED` of AC-20; the helper
+ * always writes `line` and `name`) and the page count of the compiled PDF.
+ */
+function retryScoreOf(result: CompileResult & {ok: true}): RetryScore {
+  return {
+    settled: result.settled,
+    unsettled: unsettledFitWarnings(result.fitDecisions ?? []).length,
+    pages: pageCountOf(result.pdf),
+  };
 }
 
 /**
@@ -419,6 +454,15 @@ interface Settled {
  * compile is announced as a step (`n` of up to `limit`; the fallback's as
  * compile 1, a new compile, not a further try); a cancel seen before or
  * after a compile ends the loop with null. Assumes `limit` ≥ 1.
+ *
+ * US-049 | AC-1 to AC-12: when the loop's result is a settled pinned compile
+ * with unsettled images, the `retrySteps` (budget `RETRY_BUDGET_CAP`) run as
+ * extra compiles on the same worker, each a single compile (never a fallback,
+ * never followed by compiles of its own): the notices continue the loop's
+ * sequence, and the first retry that `keepRetry` keeps against the result's
+ * score becomes the returned result (AC-3); no keepable retry returns the
+ * loop's result (AC-4). A failed retry compile ends the loop at once, as a
+ * failed loop compile does (AC-10).
  */
 async function compileSettled(options: SettleOptions): Promise<Settled | null> {
   const {typ, compile, step: announce, fallback, limit, cancelled} = options;
@@ -436,7 +480,43 @@ async function compileSettled(options: SettleOptions): Promise<Settled | null> {
     const next = nextFitCompile(step, result.settled, result.fitDecisions);
     if (next === null) {
       const pinned = step.mode === 'pinned' && result.settled === true;
-      return {result, source, fellBack: false, pinned};
+      if (!pinned) return {result, source, fellBack: false, pinned};
+      // US-049 AC-1 to AC-12: the retry steps after a settled pinned result.
+      const retries = retrySteps(
+        step,
+        result.fitDecisions ?? [],
+        RETRY_BUDGET_CAP,
+      );
+      const best = retryScoreOf(result);
+      let tries = 0;
+      for (const retry of retries) {
+        if (cancelled()) return null;
+        announce(n + ++tries, limit);
+        const retrySource = withFitHints(typ, retry.hints, true);
+        const retryResult = await compile(retrySource);
+        if (cancelled()) return null;
+        // AC-8, AC-10: a retry is one compile; a failed one ends the loop.
+        if (!retryResult.ok) {
+          return {
+            result: retryResult,
+            source: retrySource,
+            fellBack: false,
+            pinned: false,
+          };
+        }
+        // AC-3, AC-9: the first keepable retry is the result; a retry that
+        // does not settle is rejected and the next step still runs.
+        if (keepRetry(best, retryScoreOf(retryResult))) {
+          return {
+            result: retryResult,
+            source: retrySource,
+            fellBack: false,
+            pinned: true,
+          };
+        }
+      }
+      // AC-4: no keepable retry — the loop's settled pinned result stands.
+      return {result, source, fellBack: false, pinned: true};
     }
     if (next === 'stuck' || n >= limit) {
       const at100 = fallback === undefined ? null : await fallback();

@@ -149,20 +149,24 @@ describe('US-049 AC-1, AC-2, AC-5, AC-11 the retry loop runs after a settled pin
           dec(2, 'float', 1, 'full', 1),
         ],
       },
-      // single retry pinning o2t-fit-1: settles, still 2 unsettled → rejected
-      {
-        settled: true,
-        fitDecisions: [
-          dec(1, 'full', 1, 'full', 1),
-          dec(2, 'float', 1, 'full', 1),
-        ],
-      },
-      // single retry pinning o2t-fit-2: settles, still 2 unsettled → rejected
+      // single retry pinning o2t-fit-1: settles, the pin does not take,
+      // still 2 unsettled → rejected (fixed at G4 #217 per SCAR-007/024: the
+      // answer once showed o2t-fit-1 taking the pin, i.e. 1 unsettled, which
+      // AC-3 keeps — the same input as the kept single of the AC-3 test)
       {
         settled: true,
         fitDecisions: [
           dec(1, 'move', 1, 'full', 1),
-          dec(2, 'full', 1, 'full', 1),
+          dec(2, 'float', 1, 'full', 1),
+        ],
+      },
+      // single retry pinning o2t-fit-2: settles, the pin does not take,
+      // still 2 unsettled → rejected
+      {
+        settled: true,
+        fitDecisions: [
+          dec(1, 'move', 1, 'full', 1),
+          dec(2, 'float', 1, 'full', 1),
         ],
       },
       // pair retry pinning both: settles with 1 unsettled → kept

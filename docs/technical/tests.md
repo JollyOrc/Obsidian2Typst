@@ -1147,18 +1147,27 @@ preview count; AC-8 unit seam (both forms) + integration cases 3, 4 and the
 8, 9, 13 + 3, 4 + AC-8 both-forms in `us-048-ac14-pdf.test.ts` (9 tests), cases
 6, 7, 10, 11, 12 in the unit file (30 tests). US-048 code complete.
 
-## US-049 — retry unsettled images after a settled pinned compile (G2 2026-12-04; G4 #216 2026-12-04: unit green)
+## US-049 — retry unsettled images after a settled pinned compile (G2 2026-12-04; G4 #216 2026-12-04: unit green; G4 #217 2026-12-04: plugin green)
 
 At G2 red until US-049 was implemented; every red test failed because the
 feature was missing (`retrySteps`/`keepRetry`/`RETRY_BUDGET_CAP` not
 exported from `src/core/compile`; the export loop in
 `src/plugin/run-export.ts` runs no retries), checked in the verbose first
 run. At G4 #216 (2026-12-04) the pure layer is implemented in
-`src/core/compile/settle.ts` and the unit file is green; the plugin file
-stays red for #217 (the export loop still runs no retries). One test fixed
-at G4 per SCAR-007/024 (wrong assumption, noted in `30_scar_checks.md`):
-the "more unsettled → rejected" case now compares against the evolved best
-(1 unsettled, 348 pages, the AC-3 example) instead of the original 3.
+`src/core/compile/settle.ts` and the unit file is green. At G4 #217
+(2026-12-04) the plugin-side loop is implemented in `src/plugin/run-export.ts`
+(`compileSettled`) and the plugin file is green (7/7). Two test fixes per
+SCAR-007/024 (wrong assumptions, noted in `30_scar_checks.md`): the #216
+unit fix — the "more unsettled → rejected" case now compares against the
+evolved best (1 unsettled, 348 pages, the AC-3 example) instead of the
+original 3; and the #217 plugin fix — the AC-1/AC-2/AC-5/AC-11 test's two
+single-retry answers once showed the pinned image taking its pin (1
+unsettled, which AC-3 keeps — the same input as the kept single of the
+AC-3 test), so no implementation could reject them; the answers now show
+the pin not taking (still 2 unsettled), matching the test's own comments
+and AC-5's premise. Four `us-028-settle-export.test.ts` tests whose settled
+pinned results carry unsettled images now script their US-049 retries as
+rejected (AC-9), so their AC-20/AC-47 output assertions stand unchanged.
 
 - `tests/unit/us-049-retry-unsettled.test.ts` (20): AC-1/AC-6 the trigger
   and budget (seeded result → no retries; zero unsettled → none; 1 unsettled
@@ -1173,8 +1182,8 @@ the "more unsettled → rejected" case now compares against the evolved best
   with fewer pages; not settled and stuck rejected); AC-4/AC-7 guard: the
   kept result's `IMAGE_FIT_UNSETTLED` warnings in the US-028 AC-20 form.
 - `tests/plugin/us-049-retry-export.test.ts` (7): the retry loop lives in
-  `src/plugin/run-export.ts` (`compileSettled`), so the loop itself is pinned
-  red plugin-side: AC-1/AC-2/AC-5/AC-11 — 2 unsettled → 2 singles + 1 pair,
+  `src/plugin/run-export.ts` (`compileSettled`); green since G4 #217.
+  AC-1/AC-2/AC-5/AC-11 — 2 unsettled → 2 singles + 1 pair,
   the hint lines of each retry source, the notices continuing the loop's
   sequence (`Compiling (4 of up to 30)` …), the kept pair's `.typ`/PDF
   written and its own 1 warning in the report; AC-3/AC-7/AC-12 — a kept
@@ -1207,3 +1216,13 @@ green + 4 guards); full `vitest run tests/unit tests/plugin`: 2940 passed,
 files). Mutation sanity (SCAR-023): tie-break `<=` mutant killed by 1 test,
 budget cap 7 mutant killed by 1, pair-step-dropped mutant killed by 3; all
 reverted, 20/20 re-verified.
+
+Gate (2026-12-04, G4 #217): `npm run typecheck` clean; `npm run lint`
+(eslint + prettier) clean; `vitest run
+tests/plugin/us-049-retry-export.test.ts`: 7 passed (4 former red now
+green + 3 guards); full `vitest run tests/unit tests/plugin`: 2944
+passed, 0 failed, 1 todo — 2945 tests, 146 files; integration `vitest run
+tests/integration`: 759 passed (71 files). Mutation sanity (SCAR-023,
+self-restoring backup, sha256-verified after each restore): never-keep
+mutant killed by 3 tests, notice-counter-restart mutant killed by 2,
+retry-not-pinned mutant killed by 1; all reverted, 7/7 re-verified.
