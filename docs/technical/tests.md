@@ -1190,10 +1190,24 @@ rejected (AC-9), so their AC-20/AC-47 output assertions stand unchanged.
   single ends the retries at once; AC-9 — a non-settling retry rejected, the
   next still runs; AC-6 — 12 unsettled → exactly 8 singles + 1 pair (9 extra
   compiles), the original kept when none helps.
-- AC-14's 8 composed cases: end-to-end on the real compiler with the code
-  tickets (G3/G4), as US-048's AC-14 did; AC-10 (worker handling rides on
-  US-028 AC-19's existing tests), AC-13 (preview never retries) and AC-15
-  (docs) likewise with the code tickets.
+- AC-14's 8 composed cases: the retry trigger (a settled pinned compile with
+  unsettled images) does not occur on synthetic notes — measured 2026-12-04
+  at G4 #218: about 14,000 generated notes over every family (generatedNote
+  up to 700 images, page-scale generated pictures, clusters, pairs,
+  callouts, captions, facing on/off, minScale 10–99, breakBefore variants,
+  3000-line notes) all end seeded-settled with zero unsettled; only the real
+  book pins (its typ, verified offline, settles pinned at compile 4–5 with
+  8–12 IMAGE_FIT_UNSETTLED). Per the US-047 AC-15 case 8 precedent
+  (scripted compiler + book run), cases 1–5, 7, 8 are covered at the plugin
+  seam (`tests/plugin/us-049-retry-export.test.ts`, runExport with a scripted
+  compiler) and the pure seam (`tests/unit/us-049-retry-unsettled.test.ts`),
+  and the real-compiler trigger is verified by the G5 book run (M41,
+  SCAR-045). Case 6 (zero unsettled → no retries, byte-identical) plus the
+  AC-1/AC-8 e2e guards (no retries on a seeded result or after the AC-16
+  fallback) are end-to-end on the real compiler in
+  `tests/integration/us-049-ac14-pdf.test.ts` (3 tests, through `runExport`).
+  AC-10 (worker handling rides on US-028 AC-19's existing tests), AC-13
+  (preview never retries) and AC-15 (docs) with the code tickets.
 - Guards (green today, 7): unit — the kept result's warning form,
   `nextFitCompile` unchanged (settled pinned → result, stuck → `'stuck'`,
   seeded change → seeded next), records without `want`/`wr` left out,
@@ -1226,3 +1240,16 @@ tests/integration`: 759 passed (71 files). Mutation sanity (SCAR-023,
 self-restoring backup, sha256-verified after each restore): never-keep
 mutant killed by 3 tests, notice-counter-restart mutant killed by 2,
 retry-not-pinned mutant killed by 1; all reverted, 7/7 re-verified.
+
+Gate (2026-12-04, G4 #218): `npm run typecheck` clean; `npm run lint`
+(eslint + prettier) clean; `vitest run
+tests/integration/us-049-ac14-pdf.test.ts`: 3 passed (AC-14 case 6 + the
+AC-1/AC-8 e2e guards, real compiler through `runExport`); full `vitest run
+tests/unit tests/plugin`: 2944 passed, 0 failed, 1 todo — 2945 tests, 146
+files; integration `vitest run tests/integration`: 762 passed (72 files).
+AC-15 docs: `manual/images-and-cover.md` (settle-loop section gains the
+retry pass), `manual/warnings.md`, `docs/technical/warning-codes.md`
+(`IMAGE_FIT_UNSETTLED` row). Mutation sanity (SCAR-023, self-restoring
+backup, sha256-verified restore): keepRetry tie-break `<=` mutant killed by
+unit tests, reverted, re-verified. US-049 code complete; G5 = M41 + book
+run + release 0.23.0 on the owner's word.

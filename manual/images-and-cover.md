@@ -115,7 +115,19 @@ images keep changing their minds, the export fixes each image to the choice
 it wanted last; if the layout then settles, that is the PDF, and an image
 kept where it would rather not be is reported with `IMAGE_FIT_UNSETTLED`
 (for example kept on the next page while, on its own, it would stand at full
-size after its text). The `.typ` in
+size after its text).
+
+When such a settled result has images kept against their wish, the export
+tries a few extra compiles before writing anything: one per unsettled image,
+at most 8, each fixing that one image to the choice it wanted (a single extra
+compile each, on the same worker), and if none of those helps, one further
+compile fixing the first two neighbouring unsettled images together. A retry
+is kept only when its layout settles with fewer unsettled images than the
+best result so far — on a tie, the one with fewer pages; otherwise the
+original result is exported. So the exported PDF never has more unsettled
+images or more pages than before, and the extra compiles add a few seconds
+(the progress tab keeps counting them as `Compiling (n of up to 30)`).
+The `.typ` in
 the export folder is always the one the PDF came from, so it compiles to the
 same pages on its own. If 30 compiles are not enough, the export compiles the
 note once more with image fit off (as `images.minScale: 100`) and reports
