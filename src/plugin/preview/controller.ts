@@ -4,7 +4,7 @@
 // preparation and the compile are injected.
 import {imageFacts, lowDpiWarnings} from '../../core/checks/print';
 import type {CompileRequest} from '../../core/compile';
-import {fitDecisionWarnings} from '../../core/emit';
+import {fitDecisionWarnings, fitKindWarnings} from '../../core/emit';
 import {
   entryLayoutWarnings,
   sectionWarnings,
@@ -252,6 +252,11 @@ export function createPreviewController(deps: PreviewDeps): PreviewController {
       warnings:
         prepared.warnings +
         fitDecisionWarnings(result.fitDecisions ?? []).length +
+        // US-048 AC-7 (#214): the undefined-kind warnings of this run count too.
+        fitKindWarnings(
+          result.fitDecisions ?? [],
+          Object.keys(prepared.imageKinds ?? {}),
+        ).length +
         (result.settled === false ? 1 : 0) +
         // US-032 AC-10: the entries' layout warnings of this compile.
         entryLayoutWarnings(

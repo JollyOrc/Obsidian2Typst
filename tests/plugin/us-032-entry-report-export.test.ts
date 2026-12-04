@@ -52,6 +52,7 @@ const ENDS = [
 
 function exportWith(more: Record<string, unknown>) {
   const host = new FakeHost();
+  const ends = (more.ends ?? ENDS) as typeof ENDS;
   const compiler: TypstCompiler = {
     fontInfo: () => Promise.resolve([]),
     compile: async (): Promise<CompileResult> =>
@@ -60,7 +61,7 @@ function exportWith(more: Record<string, unknown>) {
         pdf: new Uint8Array([37, 80, 68, 70]),
         settled: true,
         entryPlaces: PLACES,
-        entryEnds: ENDS,
+        entryEnds: ends,
         entrySections: [{section: 'Horrors', page: 9, introEnd: 10}],
       }) as CompileResult,
     dispose: () => undefined,
@@ -104,6 +105,30 @@ describe('US-032 AC-10 the export reports the entry facts', () => {
     await run();
     expect(report(host)).not.toContain('ENTRY_SPREAD_EMPTY');
     expect(report(host)).toContain('ENTRY_OVERFLOW');
+  });
+
+  it('US-048 AC-6 (#214): an end record with minOf picture names that picture’s floor in ENTRY_OVERFLOW', async () => {
+    const {host, run} = exportWith({
+      entryEmptyWarn: 0,
+      ends: [
+        {
+          heading: 'Marsh Owl',
+          page: 5,
+          overflowLines: 3,
+          runOn: 'image',
+          need: 31,
+          min: 40,
+          kind: 'flavour',
+          minOf: 'picture',
+        },
+        {heading: 'Dragonet', page: 7, overflowLines: 0, rightEmpty: 85},
+      ],
+    });
+    await run();
+    const text = report(host);
+    expect(text).toContain(
+      '"Marsh Owl": page-landscape, the illustration runs on to its own page. It needs 31 % to fit; minScale for this picture is 40 %.',
+    );
   });
 });
 

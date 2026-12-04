@@ -20,6 +20,7 @@ export {
   IMAGE_FACT_LABEL,
   effectiveMinOf,
   fitDecisionWarnings,
+  fitKindWarnings,
   imageKindWarning,
   imageRequest,
   parseImagePieces,

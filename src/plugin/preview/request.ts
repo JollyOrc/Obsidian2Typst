@@ -82,6 +82,8 @@ export interface PreviewChecks {
   minDpi: number;
   fixedImages: ImageFact[];
   pixelWidths: Record<string, number>;
+  /** US-048 AC-7 (#214): the preset `images.kinds`, for IMAGE_KIND_UNDEFINED. */
+  imageKinds: Record<string, number>;
 }
 
 export interface PreviewOptions {
@@ -133,5 +135,7 @@ export async function preparePreview(
     minDpi: prepared.minDpi,
     fixedImages: prepared.fixedImages,
     pixelWidths: widths,
+    // US-048 AC-7 (#214): the defined kinds, counted with the fit warnings.
+    imageKinds: prepared.imageKinds,
   };
 }

@@ -79,6 +79,8 @@ export interface PreparedNote {
   fixedImages: ImageFact[];
   /** US-037 AC-4: the effective `page.facingPages`. */
   facingPages: boolean;
+  /** US-048 AC-7 (#214): the preset `images.kinds`, for IMAGE_KIND_UNDEFINED. */
+  imageKinds: Record<string, number>;
 }
 
 /** US-028 AC-16: how `convertNote` converts a second time. */
@@ -267,6 +269,7 @@ export async function convertNote(
     sheetTyp: converted.sheetTyp ?? null,
     fixedImages: converted.images ?? [],
     facingPages: effective.settings.page.facingPages,
+    imageKinds: effective.settings.images.kinds ?? {},
     source,
   };
 }

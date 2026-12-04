@@ -10,7 +10,7 @@
 import {describe, expect, it} from 'vitest';
 import {type ConvertSettings} from '../../src/core/convert';
 import * as emit from '../../src/core/emit';
-import {fitDecisionWarnings} from '../../src/core/emit';
+import {fitDecisionWarnings, fitKindWarnings} from '../../src/core/emit';
 import {type Warning} from '../../src/core/emit/context';
 import {
   formatPresetError,
@@ -189,6 +189,58 @@ describe('US-048 AC-6: the warning names the picture’s effective min', () => {
         line: 12,
       },
     ]);
+  });
+});
+
+describe('US-048 AC-7 (#214): fitKindWarnings reads the undefined kinds from the records', () => {
+  it('a record whose kind did not supply the min warns once per picture, listing the defined kinds', () => {
+    expect(
+      fitKindWarnings(
+        [
+          {d: 'full', line: 8, name: 'map.png', need: 90, min: 70, kind: 'diagramm', minOf: 'run'},
+          {d: 'full', line: 8, name: 'map.png', need: 90, min: 70, kind: 'diagramm', minOf: 'run'},
+        ],
+        ['diagram', 'flavour'],
+      ),
+    ).toEqual([
+      {
+        code: 'IMAGE_KIND_UNDEFINED',
+        message:
+          'Image "map.png" names kind "diagramm", which is not defined in images.kinds (defined: diagram, flavour); using the preset minScale 70 %.',
+        line: 8,
+      },
+    ]);
+  });
+
+  it('no kinds defined: "(no kinds defined)"', () => {
+    expect(
+      fitKindWarnings(
+        [{d: 'move', line: 3, name: 'map.png', need: 20, min: 70, kind: 'flavour', minOf: 'run'}],
+        [],
+      ),
+    ).toEqual([
+      {
+        code: 'IMAGE_KIND_UNDEFINED',
+        message:
+          'Image "map.png" names kind "flavour", which is not defined in images.kinds (no kinds defined); using the preset minScale 70 %.',
+        line: 3,
+      },
+    ]);
+  });
+
+  it('a defined kind (minOf picture), an override (minOf picture) and records without a kind give none', () => {
+    expect(
+      fitKindWarnings(
+        [
+          {d: 'float', line: 1, name: 'a.png', need: 30, min: 40, kind: 'flavour', minOf: 'picture'},
+          {d: 'float', line: 2, name: 'b.png', need: 30, min: 40, kind: 'diagramm', minOf: 'picture'},
+          {d: 'float', line: 3, name: 'c.png', need: 52, min: 70},
+          {d: 'move', line: 4, name: 'd.png', need: 52, min: 70, minOf: 'run'},
+          'not a record',
+        ],
+        ['flavour'],
+      ),
+    ).toEqual([]);
   });
 });
 

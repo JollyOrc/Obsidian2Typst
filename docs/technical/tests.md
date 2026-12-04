@@ -1088,3 +1088,32 @@ args, the plain-call byte guard, the entry `img` dict's `min`/`kind`/`minOf`
 in both reference forms). Mutation sanity (SCAR-023): swapping the
 override/kind precedence in `effectiveMinOf` was killed by the two
 override-wins tests (2 failed), reverted.
+
+G4 #214 done 2026-12-04 (warnings wired end-to-end): green — AC-6 both sentence
+forms reach both plugin report paths: `fitDecisionWarnings`/`entryLayoutWarnings`
+already branch on the records' `minOf` (#213), and the records carry the fields
+through the worker query to the export report and the preview count; new plugin
+tests pin the picture form through the real paths —
+`tests/plugin/us-028-fit-warnings.test.ts` (export report contains
+`It needs 31 % to fit there; minScale for this picture is 40 %.`; preview status
+counts it) and `tests/plugin/us-032-entry-report-export.test.ts`
+(`ENTRY_OVERFLOW … minScale for this picture is 40 %.`); records without the
+fields keep the US-047 "for this run" texts (us-047/us-028/us-032 guards green,
+unchanged). AC-7 `IMAGE_KIND_UNDEFINED` is now emitted: new pure
+`fitKindWarnings(values, defined)` in `emit/image.ts` reads the fit records
+after the compile (a `kind` that did not supply the min — `minOf` not
+`"picture"`; an override wins silently, R1-8), once per picture, listing the
+defined kinds or `(no kinds defined)` with the fallback preset minScale; wired
+into the export report (`run-export.ts`, post-compile bucket) and the preview
+count (`preview/controller.ts`), with the preset `images.kinds` threaded
+`prepare-note.ts` → `export-command.ts`/`RunExportOptions.imageKinds` and
+`preview/request.ts` `PreviewChecks.imageKinds`; strict mode reports it but
+never stops (plugin test with `strictMode: true` still exports and writes the
+PDF). Unit: `fitKindWarnings` describes in
+`tests/unit/us-048-per-picture-minscale.test.ts` (30 tests now): once per
+picture, both message forms, defined-kind/override/no-kind records give none.
+Docs: `docs/technical/warning-codes.md` rows (IMAGE_FLOATED/IMAGE_MOVED/
+ENTRY_OVERFLOW name the picture form; IMAGE_KIND_UNDEFINED row aligned with the
+emitted text) and `manual/warnings.md` (new row, amended rows, strict-mode
+never-stop list). Mutation sanity (SCAR-023): flipping the `minOf === 'picture'`
+branch in `fitKindWarnings` was killed by 6 tests, reverted.

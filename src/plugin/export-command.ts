@@ -47,6 +47,8 @@ export interface ExportRequest {
   sheetTyp?: string | null;
   /** US-037 AC-4: the effective `page.facingPages` of the preset. */
   facingPages?: boolean;
+  /** US-048 AC-7 (#214): the preset `images.kinds`, for IMAGE_KIND_UNDEFINED. */
+  imageKinds?: Record<string, number>;
   /** US-042 AC-7: the export's progress, started by the command. */
   progress?: ExportProgress;
 }
@@ -257,6 +259,8 @@ function runPrepared(
     sheetTyp: prepared.sheetTyp,
     // US-037 AC-4: facing pages decide whether the PDF opens as spreads.
     facingPages: prepared.facingPages,
+    // US-048 AC-7 (#214): the defined kinds for IMAGE_KIND_UNDEFINED.
+    imageKinds: prepared.imageKinds,
     // US-042 AC-7: the progress goes with the run.
     ...(progress === undefined ? {} : {progress}),
     // US-028 AC-16: the text read above, converted again without image fit.

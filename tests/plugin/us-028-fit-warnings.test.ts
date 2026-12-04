@@ -76,6 +76,7 @@ function options(
   compiler: TypstCompiler,
   warnings: Warning[] = [],
   strictMode = false,
+  more: Partial<RunExportOptions> = {},
 ): RunExportOptions {
   return {
     noteName: 'Rules',
@@ -91,6 +92,7 @@ function options(
     compiler,
     fonts: [],
     lock: createExportLock(),
+    ...more,
   };
 }
 
@@ -143,6 +145,95 @@ describe('US-028 AC-5 the export reports the fit warnings', () => {
     expect(result).toEqual({status: 'exported'});
     expect(host.bytes.get('/out/run1/Rules.pdf')).toEqual(PDF);
     expect(report(host)).toBe('# Export warnings\n\nNo warnings.\n');
+  });
+});
+
+describe('US-048 AC-6/AC-7 (#214) the per-picture warnings reach the export and the preview', () => {
+  // A record whose own min applied (minOf picture) and one naming an
+  // undefined kind.
+  const PICTURE_FLOAT = {
+    d: 'float',
+    line: 12,
+    name: 'map.png',
+    need: 31,
+    min: 40,
+    minOf: 'picture',
+  };
+  const KIND_UNDEFINED = {
+    d: 'full',
+    line: 8,
+    name: 'other.png',
+    need: 90,
+    min: 70,
+    kind: 'diagramm',
+    minOf: 'run',
+  };
+  const KINDS = {diagram: 90, flavour: 40};
+
+  it('US-048 AC-6/AC-7: the export report names the picture’s floor and warns IMAGE_KIND_UNDEFINED with the defined kinds', async () => {
+    const host = new FakeHost();
+    const result = await runExport(
+      options(
+        host,
+        compilerWith([PICTURE_FLOAT, KIND_UNDEFINED]),
+        [],
+        false,
+        {imageKinds: KINDS},
+      ),
+    );
+    expect(result).toEqual({status: 'exported'});
+    const text = report(host);
+    expect(text).toContain(
+      `${FLOATED}. It needs 31 % to fit there; minScale for this picture is 40 %.`,
+    );
+    expect(text).toContain('IMAGE_KIND_UNDEFINED');
+    expect(text).toContain(
+      'Image "other.png" names kind "diagramm", which is not defined in images.kinds (defined: diagram, flavour); using the preset minScale 70 %.',
+    );
+    expect(host.notices.join(' ')).toMatch(/2 warnings/);
+  });
+
+  it('US-048 AC-7: strict mode reports IMAGE_KIND_UNDEFINED but never stops the export', async () => {
+    const host = new FakeHost();
+    const result = await runExport(
+      options(host, compilerWith([KIND_UNDEFINED]), [], true, {
+        imageKinds: KINDS,
+      }),
+    );
+    expect(result).toEqual({status: 'exported'});
+    expect(host.bytes.get('/out/run1/Rules.pdf')).toEqual(PDF);
+    expect(report(host)).toContain('IMAGE_KIND_UNDEFINED');
+  });
+
+  it('US-048 AC-6/AC-7: the preview counts the picture-form fit warning and the undefined-kind warning', async () => {
+    const jobs: Job[] = [];
+    const ctl = createPreviewController({
+      setTimer: () => 0,
+      clearTimer: () => undefined,
+      prepare: async () => ({
+        ok: true,
+        request: {file: 'Rules.typ', source: '= Rules', files: {}, fonts: []},
+        warnings: 0,
+        imageKinds: KINDS,
+      }),
+      compile: () => {
+        const job = new Job();
+        jobs.push(job);
+        return job;
+      },
+      onState: () => undefined,
+    });
+    ctl.setNote('Book/Rules.md');
+    await new Promise<void>((r) => setTimeout(r, 0));
+    jobs.at(-1)?.resolve({
+      ok: true,
+      pageCount: 3,
+      pageSize: {width: 148, height: 210},
+      document: 'doc',
+      fitDecisions: [PICTURE_FLOAT, KIND_UNDEFINED],
+    } as PreviewCompile);
+    await new Promise<void>((r) => setTimeout(r, 0));
+    expect(statusLine(ctl.state)).toBe('Preview of: Rules · 2 warnings');
   });
 });
 

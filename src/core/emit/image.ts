@@ -239,6 +239,51 @@ export function imageKindWarning(rec: {
   };
 }
 
+/**
+ * US-048 AC-7 (#214): the `IMAGE_KIND_UNDEFINED` warnings of the fit-decision
+ * records, read after a compile like `fitDecisionWarnings`, so strict mode
+ * reports them but never stops. A record with a text `kind` that did not
+ * supply the min (`minOf` is not `'picture'` — the kind is not in
+ * `images.kinds`; an override wins silently, R1-8) warns once per picture
+ * (line + name + kind), with the record's `min` as the fallback preset
+ * minScale. Records without a `kind` (older engines, plain pictures) and
+ * records whose kind is defined give none.
+ */
+export function fitKindWarnings(
+  values: readonly unknown[],
+  defined: readonly string[],
+): Warning[] {
+  const out: Warning[] = [];
+  const seen = new Set<string>();
+  for (const value of values) {
+    if (typeof value !== 'object' || value === null) continue;
+    const {line, name, kind, min, minOf} = value as Record<string, unknown>;
+    if (
+      typeof line !== 'number' ||
+      !Number.isInteger(line) ||
+      typeof name !== 'string' ||
+      typeof kind !== 'string' ||
+      !Number.isInteger(min) ||
+      minOf === 'picture'
+    ) {
+      continue;
+    }
+    const key = `${String(line)} ${name} ${kind}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(
+      imageKindWarning({
+        line,
+        name,
+        kind,
+        defined,
+        min: min as number,
+      }),
+    );
+  }
+  return out;
+}
+
 type EmbedNode = WikilinkNode & {kind: 'embed'};
 
 /** An image node of either kind (`![alt](path)` or `![[file|…]]`). */

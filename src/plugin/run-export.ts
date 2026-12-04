@@ -25,6 +25,7 @@ import {
 import {
   FIT_HINT_LINES,
   fitDecisionWarnings,
+  fitKindWarnings,
   type ImageFact,
   type Warning,
 } from '../core/emit';
@@ -123,6 +124,11 @@ export interface RunExportOptions {
    * written to open as spreads. Absent: as compiled.
    */
   facingPages?: boolean;
+  /**
+   * US-048 AC-7 (#214): the preset `images.kinds`, to list the defined kinds
+   * in the `IMAGE_KIND_UNDEFINED` warnings read from the fit records.
+   */
+  imageKinds?: Record<string, number>;
   /** US-042 AC-7 to AC-9: the export's progress (steps, warnings, cancel). */
   progress?: ExportProgress;
 }
@@ -266,6 +272,13 @@ export async function runExport(
         ? [IMAGE_FIT_OFF_WARNING]
         : [
             ...fitDecisionWarnings(result.fitDecisions ?? []),
+            // US-048 AC-7 (#214): an undefined `kind <name>` warns once per
+            // picture, read from the same records (post-compile: strict mode
+            // reports it but never stops, as the other image warnings).
+            ...fitKindWarnings(
+              result.fitDecisions ?? [],
+              Object.keys(options.imageKinds ?? {}),
+            ),
             ...(done.pinned
               ? unsettledFitWarnings(result.fitDecisions ?? [])
               : []),
