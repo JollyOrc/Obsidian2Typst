@@ -105,6 +105,74 @@ export function nextFitCompile(
   };
 }
 
+/** US-049 AC-6: the most single retries after a settled pinned result. */
+export const RETRY_BUDGET_CAP = 8;
+
+/**
+ * US-049 AC-3: what the keep rule compares — a result's settle state, its
+ * count of unsettled images and its page count (read from the compiled PDF
+ * plugin-side, SCAR-024).
+ */
+export interface RetryScore {
+  settled: boolean | undefined;
+  unsettled: number;
+  pages: number;
+}
+
+/**
+ * US-049 | AC-1, AC-2, AC-5, AC-6: The extra compile steps after a settled
+ * *pinned* `result` with unsettled images, or an empty list when no retry
+ * runs: a settled *seeded* result, a pinned result with zero unsettled
+ * images (within 0.001) and any other result give none. Up to
+ * `min(unsettled, budget)` single steps in the document order of the
+ * result's unsettled list — each pinning exactly ONE unsettled image's key
+ * to its `want`, `wr`, every other image seeded with the result's decisions
+ * (`d`, `r`) — plus one pair step pinning the first two adjacent unsettled
+ * entries, appended when at least two unsettled images exist. Values that
+ * are not the helper's record (AC-17) are left out; hints keep the document
+ * order of the values.
+ */
+export function retrySteps(
+  result: FitStep,
+  decisions: readonly unknown[],
+  budget: number,
+): FitStep[] {
+  if (result.mode !== 'pinned') return [];
+  const records = decisions
+    .map(recordOf)
+    .filter((record): record is Record17 => record !== null);
+  const unsettled = records.filter((x) => !same(x.d, x.r, x.want, x.wr));
+  if (unsettled.length === 0) return [];
+  const step = (pinned: ReadonlySet<string>): FitStep => ({
+    mode: 'pinned',
+    hints: records.map((x) =>
+      pinned.has(x.key)
+        ? {key: x.key, d: x.want, r: x.wr}
+        : {key: x.key, d: x.d, r: x.r},
+    ),
+  });
+  const singles = unsettled
+    .slice(0, Math.max(0, Math.min(budget, unsettled.length)))
+    .map((x) => step(new Set([x.key])));
+  if (unsettled.length < 2) return singles;
+  const pairKeys = unsettled.slice(0, 2).map((x) => x.key);
+  return [...singles, step(new Set(pairKeys))];
+}
+
+/**
+ * US-049 | AC-3, AC-9: The keep rule — a retry `candidate` replaces the
+ * current `best` only when it settles AND has fewer unsettled images than
+ * the best; on equal unsettled counts, fewer pages. Otherwise the best is
+ * kept (AC-4: no keepable retry exports the original result).
+ */
+export function keepRetry(best: RetryScore, candidate: RetryScore): boolean {
+  if (candidate.settled !== true) return false;
+  if (candidate.unsettled !== best.unsettled) {
+    return candidate.unsettled < best.unsettled;
+  }
+  return candidate.pages < best.pages;
+}
+
 /** A ratio as a Typst float: always with a point (`1.0`, `0.875`). */
 const ratioText = (r: number): string =>
   Number.isInteger(r) ? r.toFixed(1) : String(r);

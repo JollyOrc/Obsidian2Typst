@@ -67,6 +67,7 @@ Update the index table below whenever a story is added or its status changes.
 | [US-046](US-046-contract-samples.md) | Contract samples shared with the Vault Compiler and Game Card Creator; block names from constants | Ready (2026-12-02) | |
 | [US-047](US-047-fit-feedback-and-lone-pictures.md) | Fit feedback ("needs N %") on moved pictures; a picture alone on its run-on page grows up to `minDpi`; amendment: the run-on fallback tries down to `minScale`, `scale` = drawn, AC-7 from the drawn text end | Done (M39 + book run passed 2026-12-03; 0.21.0) | #208, #209, #210, #211 |
 | [US-048](US-048-per-picture-minscale.md) | Per-picture minScale: named kinds (`kind <name>` + preset `images.kinds`) and the `min N%` override in the reference; warnings name the picture's effective min; new `IMAGE_KIND_UNDEFINED` | Done (0.22.0, 2026-12-04; M40 + book run passed 2026-12-04) | #211, #212, #213, #214, #215 |
+| [US-049](US-049-retry-unsettled-images.md) | Retry unsettled images after a settled pinned compile: up to `min(unsettled, 8)` single retries + one neighbouring-pair retry on the same worker; a retry kept only when it settles with fewer `IMAGE_FIT_UNSETTLED`, tie-break fewer pages | Ready (G0+G1+G2+G3 2026-12-04) | #216, #217, #218 |
 
 ### Backlog
 

@@ -8,13 +8,17 @@ export {
   FIT_COMPILE_LIMIT,
   IMAGE_FIT_OFF_WARNING,
   LAYOUT_NOT_SETTLED_WARNING,
+  RETRY_BUDGET_CAP,
   compilingNotice,
+  keepRetry,
   layoutSettled,
   nextFitCompile,
+  retrySteps,
   unsettledFitWarnings,
   withFitHints,
   type FitHint,
   type FitStep,
+  type RetryScore,
 } from './settle';
 
 /** What the compiler is given (US-007 AC-11). */

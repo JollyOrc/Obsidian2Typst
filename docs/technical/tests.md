@@ -1146,3 +1146,64 @@ preview count; AC-8 unit seam (both forms) + integration cases 3, 4 and the
 `us-012-request` (#215) + `us-028-fit-warnings` (#214); AC-14: cases 1, 2, 5,
 8, 9, 13 + 3, 4 + AC-8 both-forms in `us-048-ac14-pdf.test.ts` (9 tests), cases
 6, 7, 10, 11, 12 in the unit file (30 tests). US-048 code complete.
+
+## US-049 — retry unsettled images after a settled pinned compile (G2 2026-12-04; G4 #216 2026-12-04: unit green)
+
+At G2 red until US-049 was implemented; every red test failed because the
+feature was missing (`retrySteps`/`keepRetry`/`RETRY_BUDGET_CAP` not
+exported from `src/core/compile`; the export loop in
+`src/plugin/run-export.ts` runs no retries), checked in the verbose first
+run. At G4 #216 (2026-12-04) the pure layer is implemented in
+`src/core/compile/settle.ts` and the unit file is green; the plugin file
+stays red for #217 (the export loop still runs no retries). One test fixed
+at G4 per SCAR-007/024 (wrong assumption, noted in `30_scar_checks.md`):
+the "more unsettled → rejected" case now compares against the evolved best
+(1 unsettled, 348 pages, the AC-3 example) instead of the original 3.
+
+- `tests/unit/us-049-retry-unsettled.test.ts` (20): AC-1/AC-6 the trigger
+  and budget (seeded result → no retries; zero unsettled → none; 1 unsettled
+  → 1 single, no pair; 3 → 3 singles + 1 pair; 2 → 2 + 1; 12 with budget 8 →
+  8 singles + 1 pair, the first 8 in document order; `RETRY_BUDGET_CAP` = 8);
+  AC-2 the singles in the unsettled list's document order, exactly one image
+  pinned to its `want`/`wr`, every other seeded with the result's `d`/`r`,
+  foreign records left out; AC-5 the pair = the first two adjacent unsettled
+  entries pinned together; AC-3/AC-9 `keepRetry` (fewer unsettled kept, also
+  with more pages; equal unsettled + fewer pages kept; equal + more pages
+  rejected (348 → 350); equal + equal rejected; more unsettled rejected even
+  with fewer pages; not settled and stuck rejected); AC-4/AC-7 guard: the
+  kept result's `IMAGE_FIT_UNSETTLED` warnings in the US-028 AC-20 form.
+- `tests/plugin/us-049-retry-export.test.ts` (7): the retry loop lives in
+  `src/plugin/run-export.ts` (`compileSettled`), so the loop itself is pinned
+  red plugin-side: AC-1/AC-2/AC-5/AC-11 — 2 unsettled → 2 singles + 1 pair,
+  the hint lines of each retry source, the notices continuing the loop's
+  sequence (`Compiling (4 of up to 30)` …), the kept pair's `.typ`/PDF
+  written and its own 1 warning in the report; AC-3/AC-7/AC-12 — a kept
+  single ends the retries at once; AC-9 — a non-settling retry rejected, the
+  next still runs; AC-6 — 12 unsettled → exactly 8 singles + 1 pair (9 extra
+  compiles), the original kept when none helps.
+- AC-14's 8 composed cases: end-to-end on the real compiler with the code
+  tickets (G3/G4), as US-048's AC-14 did; AC-10 (worker handling rides on
+  US-028 AC-19's existing tests), AC-13 (preview never retries) and AC-15
+  (docs) likewise with the code tickets.
+- Guards (green today, 7): unit — the kept result's warning form,
+  `nextFitCompile` unchanged (settled pinned → result, stuck → `'stuck'`,
+  seeded change → seeded next), records without `want`/`wr` left out,
+  `FIT_COMPILE_LIMIT` 30; plugin — no retries on zero unsettled, on a seeded
+  result, or after the AC-16 fallback.
+
+Gate (2026-12-04, G2): `npm run typecheck` clean; eslint + prettier clean on the
+two files; `vitest run tests/unit/us-049-retry-unsettled.test.ts
+tests/plugin/us-049-retry-export.test.ts` verbose: 20 failed (all US-049 red
+for the missing feature), 7 passed (the guards); full `vitest run tests/unit
+tests/plugin`: 2924 passed, 20 failed (only the two US-049 files), 1 todo —
+2945 tests, 146 files.
+
+Gate (2026-12-04, G4 #216): `npm run typecheck` clean; eslint + prettier
+clean on the three changed files; `vitest run
+tests/unit/us-049-retry-unsettled.test.ts`: 20 passed (16 former red now
+green + 4 guards); full `vitest run tests/unit tests/plugin`: 2940 passed,
+4 failed (only the plugin US-049 file, #217 scope), 1 todo — 2945 tests,
+146 files; integration `vitest run tests/integration`: 759 passed (71
+files). Mutation sanity (SCAR-023): tie-break `<=` mutant killed by 1 test,
+budget cap 7 mutant killed by 1, pair-step-dropped mutant killed by 3; all
+reverted, 20/20 re-verified.
