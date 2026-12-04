@@ -1,8 +1,8 @@
 # US-050 — Heading paths in links, and headings inside quotes
 
-**Status:** Ready (owner: "go for G2", 2026-12-04)
-**Introduced:** 0.24.0 (planned)
-**Implemented:** —
+**Status:** Done (0.24.0, 2026-12-04; M42 + book run passed 2026-12-04 — LINK_UNRESOLVED 6 → 0, HEADING_LEVEL_SKIPPED 1 → 0 on the book)
+**Introduced:** 0.24.0
+**Implemented:** 0.24.0 (#219–#221)
 **Supersedes:** US-004 AC-2's "the target is the text after the last `#`"
 (AC-3 here); US-002 AC-6's "headings inside quotes … count in document order"
 for quotes and callouts (AC-8 here). Everything else of US-002 and US-004 is
