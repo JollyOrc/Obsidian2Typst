@@ -211,7 +211,9 @@ describe('US-004 AC-2 wikilinks', () => {
     expect(after(H, '[[Rules#Tessera]]').typ).toBe(
       '#link(<h-tessera>)[Tessera]',
     );
-    expect(after(H, '[[A#B#Tessera]]').typ).toBe('#link(<h-tessera>)[Tessera]');
+    // US-050 AC-1/AC-6: `B#Tessera` is now a heading path; Tessera has no
+    // parent B, so the link is unresolved (was: the text after the last #).
+    expect(after(H, '[[A#B#Tessera]]').typ).toBe('Tessera');
   });
 
   it('US-004 AC-2: matches heading text case-insensitively; first match wins; several matches report LINK_AMBIGUOUS', () => {
@@ -227,14 +229,14 @@ describe('US-004 AC-2 wikilinks', () => {
     );
   });
 
-  it('US-004 AC-2: reads the target of a wikilink after the last #; a block reference has none', () => {
+  it('US-004 AC-2 (changed by US-050 AC-3): reads the target of a wikilink as its whole anchor; a block reference has none', () => {
     const target = (md: string) => {
       const n = all(parse(md).root).find((x) => x.kind === 'wikilink');
       return n?.kind === 'wikilink' ? wikilinkTarget(n) : undefined;
     };
     expect(target('[[Tessera]]')).toBe('Tessera');
     expect(target('[[Rules#Tessera]]')).toBe('Tessera');
-    expect(target('[[A#B#C]]')).toBe('C');
+    expect(target('[[A#B#C]]')).toBe('B#C'); // US-050 AC-3
     expect(target('[[#Tessera]]')).toBe('Tessera');
     expect(target('[[Note#^abc]]')).toBeNull();
   });

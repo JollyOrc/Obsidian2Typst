@@ -14,8 +14,17 @@ export interface HeadingInfo {
   text: string;
   /** The unique label without `<` and `>`, e.g. `h-tessera-2`. */
   label: string;
-  /** The level of the previous heading when this one jumps by more than one. */
+  /**
+   * The level of the previous heading when this one jumps by more than one.
+   * Always null for a quoted heading (US-050 AC-8).
+   */
   skippedFrom: number | null;
+  /**
+   * US-050 AC-5, AC-8: true inside a blockquote or callout at any depth (also
+   * a quote inside a list item). A quoted heading is left out of the level
+   * check and is never a parent in a heading path.
+   */
+  quoted: boolean;
 }
 
 /** The headings of a document in document order (not those in footnotes). */
@@ -120,6 +129,10 @@ function hasContent(
  * US-002 AC-1 to AC-7: labels and levels of all headings, in document order,
  * including those inside quotes, list items and footnote definitions.
  *
+ * US-050 AC-8: a quoted heading gets no `skippedFrom` and does not change the
+ * previous level, so the next heading outside quotes is measured from the
+ * previous heading outside quotes. Headings in list items keep counting.
+ *
  * A heading without content is left out (it is not emitted, so it takes no
  * label and does not change the previous level). A label that is already used
  * gets the first suffix `-2`, `-3`, ... that is not used either, so a title
@@ -149,13 +162,14 @@ export function indexHeadings(
     return label;
   };
 
-  const visit = (nodes: readonly BlockNode[]): void => {
+  const visit = (nodes: readonly BlockNode[], quoted: boolean): void => {
     for (const node of nodes) {
       switch (node.kind) {
         case 'heading': {
           if (!hasContent(node.children, dropImages)) break;
           const text = visibleText(node.children, {dropImages});
-          const jumped = previous !== null && node.depth > previous + 1;
+          const jumped =
+            !quoted && previous !== null && node.depth > previous + 1;
           list.push({
             node,
             depth: node.depth,
@@ -163,20 +177,23 @@ export function indexHeadings(
             text,
             label: unique(slug(text)),
             skippedFrom: jumped ? previous : null,
+            quoted,
           });
-          previous = node.depth;
+          if (!quoted) previous = node.depth;
           break;
         }
         case 'blockquote':
+          visit(node.children, true);
+          break;
         case 'list':
         case 'item':
-          visit(node.children);
+          visit(node.children, quoted);
           break;
         default:
           break;
       }
     }
   };
-  visit(blocks);
+  visit(blocks, false);
   return {list, byNode: new Map(list.map((info) => [info.node, info]))};
 }

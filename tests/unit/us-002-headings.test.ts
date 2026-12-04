@@ -351,8 +351,8 @@ describe('US-002 AC-6 skipped levels', () => {
     ]);
   });
 
-  it('US-002 AC-6: counts headings inside quotes and list items in document order', () => {
-    expect(blocks('# A\n\n> ### B').warnings).toEqual([skipped(1, 3, 3)]);
+  it('US-002 AC-6 (changed by US-050 AC-8): counts headings inside list items in document order; quoted headings are left out', () => {
+    expect(blocks('# A\n\n> ### B').warnings).toEqual(none);
     expect(blocks('# A\n\n- ### B\n\n## C').warnings).toEqual([
       skipped(1, 3, 3),
     ]);
@@ -407,7 +407,8 @@ describe('US-002 index of the whole document', () => {
     ).toEqual([
       [1, 1, 'A', 'h-a', null],
       [2, 3, 'B', 'h-b', null],
-      [3, 5, 'C', 'h-c', null],
+      // US-050 AC-8: B is quoted, so C is measured from A (was from B).
+      [3, 5, 'C', 'h-c', 1],
       [1, 9, 'A', 'h-a-2', null],
     ]);
   });

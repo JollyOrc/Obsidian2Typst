@@ -1253,3 +1253,20 @@ retry pass), `manual/warnings.md`, `docs/technical/warning-codes.md`
 backup, sha256-verified restore): keepRetry tie-break `<=` mutant killed by
 unit tests, reverted, re-verified. US-049 code complete; G5 = M41 + book
 run + release 0.23.0 on the owner's word.
+
+## US-050 — heading paths in links, quoted headings in the level check (G2 2026-12-04; G4 #219 2026-12-04: AC-8 green)
+
+At G2 red until US-050 is implemented; every red test fails because the
+feature is missing (a path link is unresolved or goes to the first match;
+a quoted heading still gets `HEADING_LEVEL_SKIPPED`), checked in the verbose
+first run. Files: `tests/unit/us-050-heading-paths.test.ts` (AC-1 … AC-9;
+6 guards already green), `tests/integration/us-050-heading-paths-pdf.test.ts`
+(path links compile and read back as links to the intended label; the
+level-check note with a quote and a callout compiles with exactly one
+warning). Changed with a pointer to US-050: `tests/unit/us-002-headings.test.ts`
+(US-002 AC-6, quoted heading) and `tests/unit/us-004-links.test.ts` (US-004
+AC-2, the wikilink target is the whole anchor).
+At G4 #219 (2026-12-04) the AC-8 tests are green (`quoted` in
+`src/core/parse/headings.ts`); one more US-002 assertion changed with a
+pointer (AC-3 index test: `- ### C` after `> ## B` is now measured from
+`# A`).
