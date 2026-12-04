@@ -92,12 +92,17 @@ describe('US-050 AC-1 a path finds the heading below its parents', () => {
   });
 
   it('US-050 AC-1: a part may use the slug and the leading-number rules of US-004 AC-8b', () => {
+    // Rule 2: the slug of a part; rule 3: a leading number removed from the
+    // part (from the link, not from the heading — US-004 AC-8b).
     const heads =
-      '# Lantern\n\n## 2 Second Part\n\n### Intro\n\n## Other\n\n### Intro';
+      '# Lantern\n\n## Second Part\n\n### Intro\n\n## Other\n\n### Intro';
     expect(link(heads, '[x](#second-part#intro)').typ).toBe(
       '#link(<h-intro>)[x]',
     );
-    expect(link(heads, '[x](#Second%20Part#Intro)').typ).toBe(
+    expect(link(heads, '[x](#2%20Second%20Part#Intro)').typ).toBe(
+      '#link(<h-intro>)[x]',
+    );
+    expect(link(heads, '[x](#1.2-second-part#intro)').typ).toBe(
       '#link(<h-intro>)[x]',
     );
     expect(link(heads, '[x](#Other#Intro)').typ).toBe('#link(<h-intro-2>)[x]');
@@ -117,6 +122,16 @@ describe('US-050 AC-2 the whole target is tried first', () => {
   it('US-050 AC-2: the wikilink [[#C# basics]] goes to "C# basics" (today: the text after the last #, " basics")', () => {
     expect(link(HEADS, '[[#C# basics]]')).toMatchObject({
       typ: '#link(<h-c-basics>)[ basics]',
+      warnings: none,
+    });
+  });
+});
+
+describe('US-050 AC-2 a heading whose text is a path', () => {
+  it('US-050 AC-2: with a heading "Two#Intro" and an Intro below Two, [x](#Two%23Intro) goes to the heading "Two#Intro" (whole first)', () => {
+    const heads = '# Two\n\n## Intro\n\n# Two#Intro';
+    expect(link(heads, '[x](#Two%23Intro)')).toMatchObject({
+      typ: '#link(<h-two-intro>)[x]',
       warnings: none,
     });
   });
@@ -226,6 +241,11 @@ describe('US-050 AC-6 no fit', () => {
       warnings: none,
     });
     expect(link(LANTERN, '[x](#Two%20#%20Intro)')).toMatchObject({
+      typ: '#link(<h-intro-2>)[x]',
+      warnings: none,
+    });
+    // A part of blanks only is empty, too.
+    expect(link(LANTERN, '[x](#Two#%20#Intro)')).toMatchObject({
       typ: '#link(<h-intro-2>)[x]',
       warnings: none,
     });

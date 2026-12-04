@@ -83,34 +83,104 @@ function matchTarget(
  * compares the heading text, rule 2 the GitHub-style slug, rule 3 repeats both
  * with a leading number removed from the target; the first rule that finds a
  * heading wins. `null` when nothing matches. Never changes `index`.
+ *
+ * US-050 AC-1, AC-2, AC-6: only when the whole target finds nothing and holds
+ * a `#` is it read as a heading path (`Two#Intro`): see {@link resolvePath}.
  */
 export function resolveHeading(
   target: string,
   index: HeadingIndex,
 ): Resolution | null {
-  const first = matchTarget(target, index.list);
+  return resolveWhole(target, index.list) ?? resolvePath(target, index);
+}
+
+/** Rules 1 to 3 of US-004 AC-8b for one target, against `list`. */
+function resolveWhole(
+  target: string,
+  list: readonly HeadingInfo[],
+): Resolution | null {
+  const first = matchTarget(target, list);
   if (first.length > 0) {
     const rule = norm(first[0]?.text ?? '') === norm(target) ? 1 : 2;
     return {rule, matches: first};
   }
   const stripped = target.replace(LEADING_NUMBER, '');
   if (stripped !== target && stripped.trim() !== '') {
-    const third = matchTarget(stripped, index.list);
+    const third = matchTarget(stripped, list);
     if (third.length > 0) return {rule: 3, matches: third};
   }
   return null;
 }
 
 /**
- * US-004 AC-2: the target of a wikilink: the text after the last `#`, else the
- * file part. `null` for a block reference (`[[Note#^id]]`) or an empty target.
+ * US-050 AC-1, AC-5: for each heading of the index, the position of its
+ * nearest parent — the nearest heading before it with a smaller level that is
+ * not quoted — or -1. Computed once per index.
+ */
+const PARENTS = new WeakMap<HeadingIndex, readonly number[]>();
+function parentsOf(index: HeadingIndex): readonly number[] {
+  const known = PARENTS.get(index);
+  if (known !== undefined) return known;
+  const parents = index.list.map((info, i) => {
+    for (let j = i - 1; j >= 0; j -= 1) {
+      const before = index.list[j];
+      if (before !== undefined && !before.quoted && before.depth < info.depth)
+        return j;
+    }
+    return -1;
+  });
+  PARENTS.set(index, parents);
+  return parents;
+}
+
+/**
+ * US-050 AC-1, AC-4 to AC-6: a heading path `A#B#C`. Parts are trimmed and
+ * empty parts skipped; each part is matched with the rules of
+ * {@link resolveWhole}. The headings the last part matches are kept when
+ * their parents (nearest first, quoted headings never) contain the earlier
+ * parts in order: `B`, then above it `A`; parents may be skipped. The rule of
+ * the last part is reported; `null` when nothing fits.
+ */
+function resolvePath(target: string, index: HeadingIndex): Resolution | null {
+  if (!target.includes('#')) return null;
+  const parts = target
+    .split('#')
+    .map((part) => part.trim())
+    .filter((part) => part !== '');
+  const last = parts.pop();
+  if (last === undefined) return null;
+  const found = resolveWhole(last, index.list);
+  if (found === null || parts.length === 0) return found;
+  const sets = parts.map(
+    (part) => new Set(resolveWhole(part, index.list)?.matches ?? []),
+  );
+  const position = new Map(index.list.map((info, i) => [info, i]));
+  const parents = parentsOf(index);
+  const fits = (info: HeadingInfo): boolean => {
+    let wanted = sets.length - 1;
+    let at = parents[position.get(info) ?? -1] ?? -1;
+    while (at >= 0 && wanted >= 0) {
+      const parent = index.list[at];
+      if (parent !== undefined && sets[wanted]?.has(parent) === true)
+        wanted -= 1;
+      at = parents[at] ?? -1;
+    }
+    return wanted < 0;
+  };
+  const matches = found.matches.filter(fits);
+  return matches.length === 0 ? null : {rule: found.rule, matches};
+}
+
+/**
+ * US-004 AC-2, US-050 AC-3: the target of a wikilink: its whole anchor (a
+ * heading path such as `Two#Intro` stays whole), else the file part. `null`
+ * for a block reference (the last part starts with `^`) or an empty target.
  */
 export function wikilinkTarget(node: WikilinkNode): string | null {
   const target =
-    node.anchor !== null && node.anchor !== ''
-      ? (node.anchor.split('#').pop() ?? '')
-      : node.file;
-  return target.trim() === '' || target.startsWith('^') ? null : target;
+    node.anchor !== null && node.anchor !== '' ? node.anchor : node.file;
+  const last = (target.split('#').pop() ?? '').trim();
+  return target.trim() === '' || last.startsWith('^') ? null : target;
 }
 
 /**

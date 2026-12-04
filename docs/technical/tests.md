@@ -1254,7 +1254,7 @@ backup, sha256-verified restore): keepRetry tie-break `<=` mutant killed by
 unit tests, reverted, re-verified. US-049 code complete; G5 = M41 + book
 run + release 0.23.0 on the owner's word.
 
-## US-050 — heading paths in links, quoted headings in the level check (G2 2026-12-04; G4 #219 2026-12-04: AC-8 green)
+## US-050 — heading paths in links, quoted headings in the level check (G2 2026-12-04; G4 #219 2026-12-04: AC-8 green; G4 #220 2026-12-04: AC-1 … AC-7 green)
 
 At G2 red until US-050 is implemented; every red test fails because the
 feature is missing (a path link is unresolved or goes to the first match;
@@ -1270,3 +1270,8 @@ At G4 #219 (2026-12-04) the AC-8 tests are green (`quoted` in
 `src/core/parse/headings.ts`); one more US-002 assertion changed with a
 pointer (AC-3 index test: `- ### C` after `> ## B` is now measured from
 `# A`).
+At G4 #220 (2026-12-04) AC-1 … AC-7 are green (`resolvePath` in
+`src/core/parse/links.ts`). One test corrected (the AC-1 slug and
+leading-number case: rule 3 removes the number from the link, not from the
+heading); two tests added after the mutation run (a heading whose text is a
+path wins over the path; a part of blanks only is skipped).
