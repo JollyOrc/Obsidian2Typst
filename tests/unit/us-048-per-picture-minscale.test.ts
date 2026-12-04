@@ -17,6 +17,7 @@ import {
   parsePreset,
 } from '../../src/core/presets';
 import {SETTINGS, run} from '../support/convert';
+import {ENTRIES, entry, runEntries} from '../support/entries';
 
 const note = (...lines: string[]): string =>
   ['---', 'schemaVersion: 1', ...lines, '---', ''].join('\n');
@@ -218,6 +219,88 @@ describe('US-048 AC-7: the undefined kind warns (IMAGE_KIND_UNDEFINED)', () => {
         'Image "map.png" names kind "flavour", which is not defined in images.kinds (no kinds defined); using the preset minScale 70 %.',
       line: 3,
     });
+  });
+});
+
+describe('US-048 AC-5 (#213): the fit-flow call carries kind/minof when the picture has them', () => {
+  it('kind only: min from the kind, `kind:` and `minof: "picture"` on the call', async () => {
+    const {typ} = await convertWith('![[map.png|kind flavour]]', {
+      kinds: {flavour: 40},
+    });
+    const call = calls(typ)[0] ?? '';
+    expect(call).toContain('min: 0.4');
+    expect(call).toContain('kind: "flavour", minof: "picture"');
+  });
+
+  it('override + kind: the override wins on the call, kind still as written', async () => {
+    const {typ} = await convertWith('![[map.png|min 40%|kind diagram]]', {
+      kinds: {diagram: 90},
+    });
+    const call = calls(typ)[0] ?? '';
+    expect(call).toContain('min: 0.4');
+    expect(call).toContain('kind: "diagram", minof: "picture"');
+  });
+
+  it('an undefined kind: preset min, kind written, no minof (the run)', async () => {
+    const {typ} = await convertWith('![[map.png|kind diagramm]]', {
+      kinds: {diagram: 90},
+    });
+    const call = calls(typ)[0] ?? '';
+    expect(call).toContain('min: 0.7');
+    expect(call).toContain('kind: "diagramm"');
+    expect(call).not.toContain('minof');
+  });
+
+  it('a plain picture: the call stays as US-028 wrote it (no kind/minof args)', async () => {
+    const {typ} = await convertWith('![[map.png]]', {});
+    expect(calls(typ)[0]).toBe(
+      '#fit-flow("assets/map.png", <o2t-fit-1>, 1, "map.png", min: 0.7, sides: true, floats: false)',
+    );
+  });
+});
+
+describe('US-048 AC-8 seam (#213): the entry illustration carries its effective min', () => {
+  const chapter = (illustration: string): string =>
+    [
+      '# Menagerie',
+      '',
+      entry(
+        '### Fen Hare',
+        ['might: 4', `illustration: "${illustration}"`, 'layout: spread-landscape'],
+        ['Fen hares are quick and shy.'],
+      ),
+    ].join('\n');
+  const over = {
+    headingRules: {Menagerie: 'entries'},
+    images: {minScale: 70, kinds: {diagram: 90, flavour: 40}},
+    entries: {...ENTRIES, image: {minScale: 70}},
+  };
+  const imgDict = (typ: string): string => {
+    const m = /img: \(path: [^)]*\)/.exec(typ);
+    if (m === null) throw new Error('no img dict in the entries call');
+    return m[0];
+  };
+
+  it('embed form with a kind: min 40, kind as written, minOf picture', async () => {
+    const {typ} = await runEntries(chapter('![[map.png|kind flavour]]'), over);
+    expect(imgDict(typ)).toBe(
+      'img: (path: "assets/map.png", w: 30, h: 20, credit: none, min: 40, kind: "flavour", minOf: "picture")',
+    );
+  });
+
+  it('markdown form with an override: min 40, kind none, minOf picture; the piece leaves the credit', async () => {
+    const {typ} = await runEntries(
+      chapter('![Drawn by A. Nobody|min 40%](assets/map.png)'),
+      over,
+    );
+    expect(imgDict(typ)).toBe(
+      'img: (path: "assets/map.png", w: 30, h: 20, credit: [Drawn by A. Nobody], min: 40, kind: none, minOf: "picture")',
+    );
+  });
+
+  it('no pieces: the preset entries.image.minScale 70, minOf run', async () => {
+    const {typ} = await runEntries(chapter('![[map.png]]'), over);
+    expect(imgDict(typ)).toContain('min: 70, kind: none, minOf: "run"');
   });
 });
 

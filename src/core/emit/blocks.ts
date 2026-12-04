@@ -135,6 +135,14 @@ export interface EntryLayoutInfo {
     width: number;
     height: number;
     credit: string | null;
+    /**
+     * US-048 #213 (AC-4, AC-5, AC-8): the illustration's effective min as a
+     * whole percent (override `min N%` → `images.kinds` → `entries.image.minScale`),
+     * the kind as written (or null), and where the min came from.
+     */
+    min: number;
+    kind: string | null;
+    minOf: 'picture' | 'run';
   } | null;
 }
 
@@ -244,7 +252,9 @@ function entriesCall(
             info.image.credit === null
               ? 'none'
               : `[${escapeMarkup(info.image.credit, {atBlockStart: true})}]`
-          })`;
+          }, min: ${info.image.min}, kind: ${
+            info.image.kind === null ? 'none' : typstString(info.image.kind)
+          }, minOf: "${info.image.minOf}")`;
     return [
       `  (heading: ${typstString(info.text)}, layout: ${typstString(info.layout)}, chosen: ${info.auto}, line: ${info.line}, asked: ${str(info.asked)}, reason: ${str(info.reason)}, img: ${img}, orient: ${
         info.image === null

@@ -98,10 +98,14 @@ export {FIT_DECISION_LABEL, IMAGE_FACT_LABEL};
  * `floor(100 × (room − cap(w)) / h)` from the same `room`, `cap` and `h` the
  * decision uses (clamped at 0, may be under 10), and `min`, the call's `min`
  * as a whole percentage. Both are written on every record, whatever `d` is;
- * the settle loop reads only its own named fields.
+ * the settle loop reads only its own named fields. * US-048 AC-5 (#213): the
+ * record also carries `kind` (the reference's `kind <name>` as written, else
+ * none) and `minOf` (`"picture"` when the min came from the picture's own
+ * `min N%` or kind, `"run"` when it is the preset's) — the call's `kind` and
+ * `minof` arguments; the settle loop reads neither.
  */
 export const FIT_FLOW_HELPER = [
-  '#let fit-flow(path, at, line, name, min: 0.7, sides: true, floats: true, reserve: 0pt, caption: none, width: auto, height: auto) = {',
+  '#let fit-flow(path, at, line, name, min: 0.7, sides: true, floats: true, reserve: 0pt, caption: none, width: auto, height: auto, kind: none, minof: "run") = {',
   '  let body = context {',
   '    let key = str(at)',
   '    let hint = o2t-fit-hints.at(key, default: none)',
@@ -132,7 +136,7 @@ export const FIT_FLOW_HELPER = [
   '      let d = if use { hint.d } else { want }',
   '      let r = if use { hint.r } else { wr }',
   '      let need = calc.max(0, calc.floor(100 * (room - cap(w)) / h))',
-  `      [#metadata((d: d, line: line, name: name, key: key, r: r, want: want, wr: wr, need: need, min: int(calc.round(min * 100)))) <${FIT_DECISION_LABEL}>]`,
+  `      [#metadata((d: d, line: line, name: name, key: key, r: r, want: want, wr: wr, need: need, min: int(calc.round(min * 100)), kind: kind, minOf: minof)) <${FIT_DECISION_LABEL}>]`,
   `      [#metadata((file: path, widthMm: (if d == "shrink" { w * r } else { w }).to-absolute() / 1mm)) <${IMAGE_FACT_LABEL}>]`,
   '      if d == "full" { fig(w) }',
   '      else if d == "shrink" { fig(w * r) }',
@@ -285,21 +289,38 @@ export function parseImagePieces(parts: readonly string[]): ImageRefPieces {
   return {min, kind, rest};
 }
 
+/** US-048 #213 (AC-5): where the effective min came from. */
+export type MinSource = 'picture' | 'run';
+
 /**
- * US-048 #211 (AC-4, wired minimally for #213): the effective min of one
- * picture as a fraction — its own `min N%` override, else its kind's value in
+ * US-048 #211/#213 (AC-4, AC-5): the effective min of one picture as a
+ * fraction — its own `min N%` override, else its kind's value in
  * `images.kinds` (case-insensitive; an undefined kind falls back), else the
- * call's preset `min`.
+ * call's preset `min` — with `kind` (as written, or null) and `minOf`
+ * (`'picture'` when the override or a defined kind supplied the min,
+ * `'run'` when the preset did), so the records and the warnings can name the
+ * floor that applied (R1-7, R1-8).
  */
-function effectiveMin(pieces: ImageRefPieces, fit: ImageFit): number {
-  if (pieces.min !== null) return pieces.min / 100;
+export interface EffectiveMin {
+  min: number;
+  kind: string | null;
+  minOf: MinSource;
+}
+
+export function effectiveMinOf(
+  pieces: ImageRefPieces,
+  fit: Pick<ImageFit, 'min' | 'kinds'>,
+): EffectiveMin {
+  if (pieces.min !== null)
+    return {min: pieces.min / 100, kind: pieces.kind, minOf: 'picture'};
   if (pieces.kind !== null && fit.kinds !== undefined) {
     const wanted = pieces.kind.toLowerCase();
     for (const [name, value] of Object.entries(fit.kinds)) {
-      if (name.toLowerCase() === wanted) return value / 100;
+      if (name.toLowerCase() === wanted)
+        return {min: value / 100, kind: pieces.kind, minOf: 'picture'};
     }
   }
-  return fit.min;
+  return {min: fit.min, kind: pieces.kind, minOf: 'run'};
 }
 
 /** US-003 AC-2c: `N` or `NxM` with whole numbers; null when not a size. */
@@ -479,15 +500,21 @@ export function emitImage(
   const path = typstString(found);
   if (fit !== undefined) {
     const label = `o2t-fit-${ctx.nextFitLabel()}`;
+    // US-048 #213 (AC-5): the effective min goes into the call's `min:`, and
+    // the record's `kind`/`minOf` arguments are written only when the
+    // picture has them (a plain picture's call stays as US-028 wrote it).
+    const eff = effectiveMinOf(ref, fit);
     const args = [
       path,
       `<${label}>`,
       String(node.line),
       typstString(target),
-      `min: ${effectiveMin(ref, fit)}`,
+      `min: ${eff.min}`,
       `sides: ${fit.sides}`,
       `floats: ${fit.floats}`,
     ];
+    if (eff.kind !== null) args.push(`kind: ${typstString(eff.kind)}`);
+    if (eff.minOf === 'picture') args.push(`minof: "picture"`);
     if (fit.reserve !== null) args.push(`reserve: ${fit.reserve}`);
     if (size !== null) {
       args.push(`width: ${points(size.width)}`);

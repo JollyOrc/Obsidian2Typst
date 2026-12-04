@@ -1059,3 +1059,32 @@ end-to-end with the code tickets #213/#215 (G4).
 
 - `tests/unit/us-048-per-picture-minscale.test.ts` (20; all green since G4
   #212, incl. the 4 guards):
+
+G4 #213 done 2026-12-04 (effective min through the fit + records): green —
+AC-4 the precedence override → kind → preset is honored everywhere the fit
+min is decided: the flow `#fit-flow` `min:` (already #211), and on the entry
+side each illustration carries its own effective min into the `o2t-entries`
+call (`img.min`/`kind`/`minOf`), which the helper reads per entry
+(`ms(e)`/`scales-of(e)` in `emit/breaks.ts`) at every decision point
+(pform, scale-of, choose, the grow fallback, the end fact). AC-5 the records
+carry the effective min and its source: `<o2t-fit-decision>` gains `kind`
+(as written) and `minOf` (`"picture"`/`"run"`) beside `min`; `<o2t-entry-end>`
+gains `min` = the entry's effective min plus `kind`/`minOf` on the run-on and
+portrait-over branches; the settle loop still reads only its named fields
+(`us-028-settle` green unchanged apart from the pinned record line — SCAR-027
+user updated, not weakened: the pinned `metadata((…))` line in
+`tests/unit/us-028-settle.test.ts` now includes `kind: kind, minOf: minof`);
+a plain picture's `#fit-flow` call is byte-identical to US-028's (the
+`kind:`/`minof:` args are written only when the picture has them). AC-6 seam
+on the entry side: `ENTRY_OVERFLOW` names "minScale for this picture" when the
+end record carries `minOf: 'picture'`, else the US-047 "for this run" text.
+AC-14 case → test map: cases 1, 2, 5, 8, 9, 13 (flow) and 3, 4 (entry run-on) in
+`tests/integration/us-048-ac14-pdf.test.ts` (8 tests, real compiler, sweeps
+assert on every case — SCAR-023); cases 6, 7, 10, 11, 12 in
+`tests/unit/us-048-per-picture-minscale.test.ts` (override-wins, undefined
+kind warning, dropped pieces, AC-3 settings errors, accepted/rejected `min`
+forms). The unit file is now 27 tests (7 new: the call's `kind:`/`minof:`
+args, the plain-call byte guard, the entry `img` dict's `min`/`kind`/`minOf`
+in both reference forms). Mutation sanity (SCAR-023): swapping the
+override/kind precedence in `effectiveMinOf` was killed by the two
+override-wins tests (2 failed), reverted.

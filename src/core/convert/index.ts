@@ -18,8 +18,10 @@ import {
   DETAILS_HELPER_DEF,
   detailsLookValues,
   entriesLayoutHelper,
+  effectiveMinOf,
   escapeMarkup,
   findImage,
+  parseImagePieces,
   statblockLook,
   paddingEndLines,
   pageRefHelper,
@@ -279,6 +281,11 @@ function planEntryLayout(
     return undefined;
   const {bodies, chapters, sections} = placed;
   const infos = new Map<BlockNode, EntryLayoutInfo>();
+  // US-048 #213 (AC-4, AC-8): the entry illustrations' fallback min and the
+  // shared kinds list, for the per-picture effective min.
+  const entryMin =
+    (settings.entries?.image?.minScale ?? ENTRY_BUILTINS.imageMinScale) / 100;
+  const kinds = {...DEFAULT_IMAGES, ...settings.images}.kinds;
   // US-033 AC-1: the first entry of each section closes its intro.
   const opened = new Set<string>();
   for (const entry of all) {
@@ -287,6 +294,19 @@ function planEntryLayout(
       place === undefined || place.chapter === null || place.nested;
     const ill = entry.illustration;
     const size = ill?.path === undefined ? null : sizeOf(ill.path);
+    // US-048 #213: the illustration line's `min N%` / `kind <name>` pieces
+    // (both reference forms), resolved override → kind → preset here.
+    const eff =
+      ill === null
+        ? null
+        : effectiveMinOf(
+            parseImagePieces(
+              ill.node.kind === 'image'
+                ? ill.node.alt.split('|').slice(1)
+                : (ill.node.alias ?? '').split('|'),
+            ),
+            {min: entryMin, kinds},
+          );
     const image =
       ill?.path === undefined || size === null
         ? null
@@ -295,6 +315,9 @@ function planEntryLayout(
             width: size.width,
             height: size.height,
             credit: ill.credit,
+            min: Math.round((eff?.min ?? entryMin) * 100),
+            kind: eff?.kind ?? null,
+            minOf: eff?.minOf ?? 'run',
           };
     let layout: string = place?.layout ?? 'auto';
     let asked: string | null = null;

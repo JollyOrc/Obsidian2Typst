@@ -18,11 +18,14 @@ export {
   FIT_HINT_LINES,
   FIT_IMAGE_HELPER,
   IMAGE_FACT_LABEL,
+  effectiveMinOf,
   fitDecisionWarnings,
   imageKindWarning,
   imageRequest,
   parseImagePieces,
+  type EffectiveMin,
   type ImageRefPieces,
+  type MinSource,
 } from './image';
 export {headingNumberingRule} from './heading';
 export {FOOTNOTE_RESTART_RULE, type NoteEnv} from './footnote';

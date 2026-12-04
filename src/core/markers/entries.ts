@@ -6,6 +6,7 @@
 // is docs/technical/entry-block.md.
 import {isMap, parseDocument} from 'yaml';
 import {parseInline, visibleText} from '../parse';
+import {parseImagePieces} from '../emit/image';
 import {headingRuleKey, type HeadingRule} from './heading-rules';
 import type {
   BlockNode,
@@ -520,14 +521,18 @@ export function illustrationOf(
       n.kind === 'image' || n.kind === 'embed',
   );
   if (image === undefined) return null;
+  // US-048 #213/#215 (AC-8, AC-10): the recognized `min N%` / `kind <name>`
+  // pieces leave the credit, as they leave the caption in every context.
   if (image.kind === 'image') {
-    const credit = image.alt.trim();
+    const parts = image.alt.split('|');
+    const credit = [parts[0] ?? '', ...parseImagePieces(parts.slice(1)).rest]
+      .join('|')
+      .trim();
     return {node: {...image, line}, credit: credit === '' ? null : credit};
   }
   const credit =
-    (image.alias ?? '')
-      .split('|')
-      .map((part) => part.trim())
+    parseImagePieces((image.alias ?? '').split('|'))
+      .rest.map((part) => part.trim())
       .find((part) => part !== '' && !/^\d+(?:x\d+)?$/.test(part)) ?? null;
   return {node: {...image, line}, credit};
 }

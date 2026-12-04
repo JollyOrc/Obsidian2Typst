@@ -100,6 +100,10 @@ export interface EntryEnd {
   need?: number;
   /** US-047 AC-5, AC-6, AC-13: the run's entries.image.minScale, whole %. */
   min?: number;
+  /** US-048 AC-5 (#213): the illustration's kind as written, or none. */
+  kind?: string | null;
+  /** US-048 AC-5 (#213): where min came from — "picture" or "run". */
+  minOf?: string;
   /** US-047 AC-7, AC-13: lines the text alone runs over. */
   textLines?: number;
 }

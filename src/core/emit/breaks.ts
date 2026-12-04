@@ -260,8 +260,18 @@ export function entriesLayoutHelper(bandSize: string): string {
   let body(e) = e.blocks.join(parbreak())
   let whole(e) = { e.head; parbreak(); body(e) }
   let hgt(c) = measure(block(width: tw, c)).height
-  let scales = range(100, min-scale - 1, step: -5)
-  if scales.last() != min-scale { scales.push(min-scale) }
+  // US-048 #213 (AC-4, AC-5, AC-8): each entry's illustration carries its own
+  // effective min ("img.min", whole %; the run's min-scale when absent) —
+  // override "min N%" → kind → preset, resolved where the reference was read.
+  // Every place the illustration's fit is decided reads it per entry.
+  let ms(e) = if e.img != none { e.img.at("min", default: min-scale) } else { min-scale }
+  let scales-of(e) = {
+    let s = range(100, ms(e) - 1, step: -5)
+    if s.last() != ms(e) { s.push(ms(e)) }
+    s
+  }
+  let kind-of(e) = if e.img != none { e.img.at("kind", default: none) } else { none }
+  let minof-of(e) = if e.img != none { e.img.at("minOf", default: "run") } else { "run" }
   // The composed content of a page layout at a scale (measured as drawn;
   // v(1fr) measures as nothing).
   // US-030 AC-16c (#160): the head is measured with the space actually set
@@ -302,24 +312,25 @@ export function entriesLayoutHelper(bandSize: string): string {
     let h = hh.to-absolute()
     let cf(s) = o2t-fitted(e.img, tw * 0.55, h, scale: s)
     let col-h(s) = { let f = cf(s); hgt(grid(columns: (1fr, f.w), column-gutter: 4mm, col(rest.join(parbreak()), tw - f.w - 4mm), f.body)) }
-    let sc = if text { scales.find(s => col-h(s) <= h) } else { 100 }
-    let min-w = cf(min-scale).w
+    let sc = if text { scales-of(e).find(s => col-h(s) <= h) } else { 100 }
+    let min-w = cf(ms(e)).w
     let free = if text { h - hgt(rest.join(parbreak())) - 1em.to-absolute() } else { h }
     let stack-w = if free > 0pt { o2t-fitted(e.img, tw, free).w } else { 0pt }
-    let col-w = cf(if sc == none { min-scale } else { sc }).w
+    let col-w = cf(if sc == none { ms(e) } else { sc }).w
     let stack-fits = stack-w >= min-w
     let form = if not text { "stacked" } else if sc != none and stack-fits { if stack-w > col-w { "stacked" } else { "columns" } } else if stack-fits { "stacked" } else { "columns" }
     let over = form == "columns" and sc == none
     // US-047 AC-6 (#209): when the columns are over, the largest step below
-    // min-scale (5 % steps down to 10, then 10) at which they would fit; 0
-    // when none does (the report then says no allowed scale fits).
+    // the entry's effective min (5 % steps down to 10, then 10) at which they
+    // would fit; 0 when none does (the report then says no allowed scale
+    // fits). US-048 #213: below ms(e), not the run's min-scale.
     let need = if over {
-      let low = range(min-scale - 5, 9, step: -5)
-      if min-scale > 10 and (low.len() == 0 or low.last() != 10) { low.push(10) }
+      let low = range(ms(e) - 5, 9, step: -5)
+      if ms(e) > 10 and (low.len() == 0 or low.last() != 10) { low.push(10) }
       let f = low.find(s => col-h(s) <= h)
       if f == none { 0 } else { f }
     } else { none }
-    (form: form, scale: if sc == none { min-scale } else { sc }, over: over, colW: col-w / 1mm, stackW: stack-w / 1mm, minW: min-w / 1mm, colFits: sc != none, text: text, need: need)
+    (form: form, scale: if sc == none { ms(e) } else { sc }, over: over, colW: col-w / 1mm, stackW: stack-w / 1mm, minW: min-w / 1mm, colFits: sc != none, text: text, need: need)
   }
   let es = es.map(e => if e.orient == "portrait" and e.layout in ("auto", "page-portrait", "spread-portrait") {
     e + (pp: (page: pform(e, e.blocks, portrait-slot(e)), spread: pform(e, e.blocks.slice(split(e).k), th)))
@@ -348,15 +359,15 @@ export function entriesLayoutHelper(bandSize: string): string {
   let slot(l) = l in ("page-landscape", "page-portrait", "spread-landscape", "spread-portrait")
   // The scale: the largest step at which the entry fits; min-scale when none.
   let scale-of(e, l) = if not slot(l) { none } else if l.ends-with("portrait") { let p = pp(e, l); if p.form == "columns" { p.scale } else { none } } else {
-    let found = scales.find(s => fits(e, l, s))
-    if found == none { min-scale } else { found }
+    let found = scales-of(e).find(s => fits(e, l, s))
+    if found == none { ms(e) } else { found }
   }
   // US-032 AC-2: the automatic choice by orientation and measured fit.
   let choose(e) = {
     if e.layout != "auto" { return e.layout }
     let suffix = if e.orient == none { "text" } else { e.orient }
     let page-l = "page-" + suffix
-    let fits-page = if slot(page-l) { scales.any(s => fits(e, page-l, s)) } else { fits(e, page-l, 100) }
+    let fits-page = if slot(page-l) { scales-of(e).any(s => fits(e, page-l, s)) } else { fits(e, page-l, 100) }
     if fits-page { page-l } else { "spread-" + suffix }
   }
   let lays = es.map(choose)
@@ -405,7 +416,9 @@ export function entriesLayoutHelper(bandSize: string): string {
       if l.ends-with("landscape") {
         let n = state(grow-key(e) + "-need", none).get()
         if n != none {
-          d.insert("runOn", "image"); d.insert("need", n); d.insert("min", min-scale)
+          // US-048 #213 (AC-5): the record names the entry's effective min,
+          // its kind as written and where the min came from.
+          d.insert("runOn", "image"); d.insert("need", n); d.insert("min", ms(e)); d.insert("kind", kind-of(e)); d.insert("minOf", minof-of(e))
         } else {
           // US-047 AC-19 (#211): the text alone runs over, decided from
           // where the text ends as drawn (this fact's position), not from
@@ -417,7 +430,7 @@ export function entriesLayoutHelper(bandSize: string): string {
         if t > pages * th { d.insert("textLines", calc.max(1, calc.round((t - pages * th) / lh))) }
         else {
           let q = pp(e, l).need
-          if q != none { d.insert("need", q); d.insert("min", min-scale) }
+          if q != none { d.insert("need", q); d.insert("min", ms(e)); d.insert("kind", kind-of(e)); d.insert("minOf", minof-of(e)) }
         }
       }
     }
@@ -453,7 +466,7 @@ export function entriesLayoutHelper(bandSize: string): string {
         end
       } else {
         // The slot's height at step x is (full.h − cap) × x / 100 + cap.
-        let st = scales.find(x => (full.h - cap) * x / 100 + cap <= size.height)
+        let st = scales-of(e).find(x => (full.h - cap) * x / 100 + cap <= size.height)
         if st != none {
           let g = o2t-fitted(e.img, tw, slot-h, scale: st)
           state(grow-key(e) + "-scale", none).update(st)

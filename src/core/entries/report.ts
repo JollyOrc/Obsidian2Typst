@@ -32,6 +32,10 @@ export interface EntryEndFact {
   need?: number;
   /** US-047 AC-5, AC-6, AC-13: the run's `entries.image.minScale`, whole %. */
   min?: number;
+  /** US-048 AC-5 (#213): the illustration's kind as written, or none. */
+  kind?: string;
+  /** US-048 AC-5 (#213): where `min` came from — the picture or the run. */
+  minOf?: string;
   /** US-047 AC-7, AC-13: the lines the text alone runs over. */
   textLines?: number;
 }
@@ -70,10 +74,13 @@ function overflowText(
     return `${layout}, the text alone runs over by about ${String(textLines)} lines${moved}.`;
   }
   if (!Number.isInteger(need) || !Number.isInteger(min)) return today;
+  // US-048 AC-6 (#213/#214 seam): a record with `minOf: 'picture'` names
+  // that picture's own floor; without it the US-047 "for this run" text stays.
+  const whose = end.minOf === 'picture' ? 'this picture' : 'this run';
   const scale =
     (need as number) < 10
       ? 'It does not fit there at any allowed scale (10–100 %).'
-      : `It needs ${String(need)} % to fit; minScale for this run is ${String(min)} %.`;
+      : `It needs ${String(need)} % to fit; minScale for ${whose} is ${String(min)} %.`;
   const first =
     runOn === 'image'
       ? `${layout}, the illustration runs on to its own page${moved}`
