@@ -6,6 +6,7 @@ import type {FontInfo, ImageFact, Warning} from '../emit';
 import type {FontsSettings} from '../fonts/types';
 import type {
   BookSettings,
+  BreakRule,
   BreakRules,
   ImagesSettings,
   PageFurniture,
@@ -124,6 +125,12 @@ export interface ConvertInput {
    * (US-010) also gives the names of the families (`resolve`).
    */
   fonts?: FontInfo & {resolve?: (name: string) => string | null};
+  /**
+   * US-051 AC-7: the exported note's own `typst-break` frontmatter key (the
+   * plugin reads and validates it); applied to the note's first top-level
+   * heading. Optional.
+   */
+  noteBreak?: BreakRule;
 }
 
 /** US-015 AC-8: one line of the `.typ` and the source line it comes from. */

@@ -61,6 +61,7 @@ import {
   type Where,
 } from './inline';
 import {breakLines, mergeRules, ruleOf, type BreakOptions} from './breaks';
+import type {BreakRule} from '../layout/page-setup';
 import {ptLength} from './length';
 import {rawBlock} from './raw';
 import {typstString} from './typst-string';
@@ -1466,10 +1467,20 @@ function topLines(blocks: readonly BlockNode[], env: BlockEnv): TopLines {
         i++;
         continue;
       }
-      const run = [ruleOf(breaks.rules, first)];
+      // US-051 AC-2, AC-3: the note rules of a heading come before its level
+      // rule, so of two sides the note rule wins (mergeRules keeps the first
+      // of equal strength).
+      const run: BreakRule[] = [];
+      const add = (block: BlockNode | undefined, depth: number) => {
+        for (const rule of (block && breaks.noteRules?.get(block)) ?? []) {
+          run.push(rule);
+        }
+        run.push(ruleOf(breaks.rules, depth));
+      };
+      add(blocks[i], first);
       let j = i + 1;
       for (let depth = breaking(blocks[j]); depth !== null;) {
-        run.push(ruleOf(breaks.rules, depth));
+        add(blocks[j], depth);
         j++;
         depth = breaking(blocks[j]);
       }

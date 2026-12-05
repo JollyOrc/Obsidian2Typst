@@ -1,12 +1,18 @@
 // US-045 AC-1, AC-6: a note names its preset in the top-level property
-// `typst-preset`. Pure core: no Obsidian, Node, or I/O imports. The key is read
-// from the YAML between a note's `---` lines (the split `parse` makes, SCAR-034);
-// names compare as the preset list compares them (`nameKey`, SCAR-017).
+// `typst-preset`. US-051 AC-7: a note sets its section break in the top-level
+// property `typst-break`. Pure core: no Obsidian, Node, or I/O imports. The
+// keys are read from the YAML between a note's `---` lines (the split `parse`
+// makes, SCAR-034); names compare as the preset list compares them
+// (`nameKey`, SCAR-017).
 import {parse} from 'yaml';
+import type {BreakRule} from '../layout/page-setup';
 import {nameKey} from './names';
 
 /** US-045 AC-1: the property a note names its preset in. */
 export const NOTE_PRESET_KEY = 'typst-preset';
+
+/** US-051 AC-7: the property a note sets its section break in. */
+export const NOTE_BREAK_KEY = 'typst-break';
 
 /** US-045 AC-6: the chooser line that removes the property. */
 export const ACTIVE_PRESET_CHOICE = 'Active preset (no property)';
@@ -76,4 +82,47 @@ export function notePresetChoices(
         current: key !== null && nameKey(preset.name) === key,
       })),
   ];
+}
+
+/** US-051 AC-7: what a note's frontmatter says about its section break. */
+export type NoteBreakRead =
+  | {kind: 'none'}
+  | {kind: 'rule'; rule: BreakRule}
+  | {kind: 'bad'; message: string};
+
+const BREAK_WORDS: readonly BreakRule[] = ['page', 'right', 'left'];
+
+/**
+ * US-051 AC-7: the `typst-break` key of `frontmatter` (the YAML of a note,
+ * null without one). A text is trimmed and case-folded; `page`, `right` or
+ * `left` is a rule; empty, null or absent is no key; another text or another
+ * type is refused. YAML that does not parse, or is not a mapping, is no key.
+ */
+export function readNoteBreak(frontmatter: string | null): NoteBreakRead {
+  if (frontmatter === null) return {kind: 'none'};
+  let data: unknown;
+  try {
+    data = parse(frontmatter);
+  } catch {
+    return {kind: 'none'};
+  }
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+    return {kind: 'none'};
+  }
+  const value = (data as Record<string, unknown>)[NOTE_BREAK_KEY];
+  if (value === undefined || value === null) return {kind: 'none'};
+  if (typeof value !== 'string') {
+    return {
+      kind: 'bad',
+      message: `the property ${NOTE_BREAK_KEY} must be text`,
+    };
+  }
+  const word = value.trim().toLowerCase();
+  if (word === '') return {kind: 'none'};
+  return (BREAK_WORDS as readonly string[]).includes(word)
+    ? {kind: 'rule', rule: word as BreakRule}
+    : {
+        kind: 'bad',
+        message: `the property ${NOTE_BREAK_KEY} must be page, right or left`,
+      };
 }

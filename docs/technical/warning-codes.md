@@ -104,6 +104,9 @@ fixed by the story that owns the code.
 | `ENTRY_UNPAIRED` | US-031 AC-10, US-033 AC-3 | `"Reed Cat"`: a page entry on a left page whose right page stays blank (no partner, no section opener there); not for the chapter's last entry. Read after the compile | active |
 | `ENTRY_BLANK_PAGE` | US-031 AC-5, US-033 AC-3 | `"Horrors"`: a section opener could not reuse a free right page; the left page before it shows the folio only. Read after the compile | active |
 | `SECTION_INTRO_OVERFLOW` | US-033 AC-4 | `"Horrors"`: a section's intro runs on past its opener page; the first entry starts on the next left page after it. Read after the compile | active |
+| `BREAK_RULE_INVALID` | US-051 AC-4 | `The o2t-break block says "spread", which is not page, right or left; the block is dropped` (at the block's line) | active |
+| `BREAK_NO_HEADING` | US-051 AC-5 | `An o2t-break block with no heading after it; the block is dropped` (at the block's line) | active |
+| `BREAK_IN_CONTAINER` | US-051 AC-6 | `o2t-break block inside a quote or callout; not read and not printed` (at the block's line) | active |
 
 Not used (decided): `HEADING_DUPLICATE` (repeated titles are numbered silently,
 US-002 AC-3) and `LINK_LOCAL_FILE` (links to local files get a footnote,

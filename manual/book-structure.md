@@ -48,6 +48,22 @@ H6**, behind the gear of **Page → Page breaks** (`—` means not set).
   break, before the first. The stronger rule wins: a side beats `page`; of
   two different sides, the first heading's counts. A heading that already
   starts a page gets no further break.
+
+A single section can break on its own, whatever its heading level: the
+section's note sets the property `typst-break` (`page`, `right` or `left`) in
+its frontmatter, and the heading that note produces opens as the rule says.
+When Vault Compiler compiles the book, it carries the key into the compiled
+note as an `o2t-break` block at the top of the note's content; the same block
+works in a hand-written note. Of two sides, the note's rule wins over the
+level rule. A block whose text is not one of the three words, or that has no
+heading after it, is dropped with a warning (`BREAK_RULE_INVALID`,
+`BREAK_NO_HEADING`); inside a quote or callout it is not read
+(`BREAK_IN_CONTAINER`).
+
+```yaml
+typst-break: right
+```
+
 - Only headings at the top level of the note break, not headings in callouts,
   quotes, lists or footnotes, and not glossary terms.
 - The rule applies to the first heading of the note, too: a note that starts

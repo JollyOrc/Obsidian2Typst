@@ -12,6 +12,7 @@ import {
   isPresetNote,
   nameKey,
   pickActive,
+  readNoteBreak,
   readNotePreset,
   resolveFields,
 } from '../core/presets';
@@ -37,7 +38,12 @@ export type PrepareDeps = Pick<
 /** Why no preset could be used (the notice text is `message`). */
 export type PresetRefusal = {
   ok: false;
-  status: 'presets-note' | 'no-preset' | 'invalid-preset' | 'note-preset';
+  status:
+    | 'presets-note'
+    | 'no-preset'
+    | 'invalid-preset'
+    | 'note-preset'
+    | 'note-break';
   message: string;
 };
 
@@ -224,6 +230,15 @@ export async function convertNote(
       ? null
       : await deps.fonts(effective.settings.fonts.folder);
   const source = options.source ?? (await deps.notes.read(path));
+  // US-051 AC-7: the note's own `typst-break` key, read from the text read
+  // now (SCAR-022); a bad value refuses the export, a rule goes to `convert`.
+  const span = frontmatterSpan(source);
+  const noteBreak = readNoteBreak(
+    span === null || 'unclosed' in span ? null : span.yaml,
+  );
+  if (noteBreak.kind === 'bad') {
+    return {ok: false, status: 'note-break', message: noteBreak.message};
+  }
   // US-028 AC-16: the fallback converts without image fit.
   const images =
     options.imagesOff === true
@@ -233,6 +248,7 @@ export async function convertNote(
     source,
     noteName: noteNameOf(path),
     notePath: path,
+    noteBreak: noteBreak.kind === 'rule' ? noteBreak.rule : undefined,
     // US-023 AC-1, AC-9: the hook when the template copy defines `template`,
     // read from the text read above (each preparation, SCAR-016). A text that
     // is not null is the one `template: true` stands for (the callback above).

@@ -37,9 +37,12 @@ export {
 } from './note-edit';
 export {
   ACTIVE_PRESET_CHOICE,
+  NOTE_BREAK_KEY,
   NOTE_PRESET_KEY,
   notePresetChoices,
+  readNoteBreak,
   readNotePreset,
+  type NoteBreakRead,
   type NotePresetChoice,
   type NotePresetRead,
 } from './note-preset';

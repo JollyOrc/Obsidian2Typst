@@ -5,6 +5,7 @@
 // `weak: true` adds nothing on an empty page, an added page is told from a
 // real one by the two markers around the break (`o2t-blank`, furniture.ts).
 import type {BreakLevel, BreakRule, BreakRules} from '../layout/page-setup';
+import type {BlockNode} from '../parse';
 import {NARROW_COLUMN_SHARE} from '../markers/entries';
 import {IMAGE_FACT_LABEL} from './fit-label';
 
@@ -19,6 +20,12 @@ export interface BreakOptions {
   rules: Partial<BreakRules>;
   /** Without facing pages every side acts as a new page (AC-2). */
   facingPages: boolean;
+  /**
+   * US-051 AC-2: rules from `o2t-break` blocks (or the note's own
+   * `typst-break` key), per heading node, in note order. They merge with the
+   * level rule; of two sides the note rule wins (it comes first, AC-2).
+   */
+  noteRules?: ReadonlyMap<BlockNode, readonly BreakRule[]>;
 }
 
 /**

@@ -1275,3 +1275,21 @@ At G4 #220 (2026-12-04) AC-1 … AC-7 are green (`resolvePath` in
 leading-number case: rule 3 removes the number from the link, not from the
 heading); two tests added after the mutation run (a heading whose text is a
 path wins over the path; a part of blanks only is skipped).
+
+## US-051 — section break from the note's frontmatter (G2 2026-12-05; G4 #222/#223/#224 2026-12-05 — all green)
+
+At G2 red until US-051 is implemented; every red test fails because the
+feature is missing (no break lines, no warning, the block still printed as
+code), checked in the verbose first run. Files:
+`tests/unit/us-051-break-block.test.ts` (AC-1 … AC-6; 3 AC-8 guards green
+from the start), `tests/plugin/us-051-note-key.test.ts` (AC-7; 1 AC-8 guard
+green), `tests/integration/us-051-break-block-pdf.test.ts` (AC-1, AC-2
+against the real compiler).
+At G4 #222 (2026-12-05) AC-1, AC-4 … AC-6 green (`scanBreakBlocks` in
+`src/core/markers/breaks.ts`; codes active in `warning-codes.md`).
+At G4 #223 (2026-12-05) AC-2, AC-3, AC-8 green (`noteRules` in
+`BreakOptions`, merged in `topLines` of `emit/blocks.ts`, note rules before
+the level rule). At G4 #224 (2026-12-05) AC-7 green (`readNoteBreak` in
+`src/core/presets/note-preset.ts`, read in `convertNote`, refusal status
+`note-break`). Full gate: typecheck + eslint + prettier clean; unit+plugin+
+tooling 3161/0/1; integration 766/766.

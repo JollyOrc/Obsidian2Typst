@@ -92,6 +92,9 @@ report are still written. Errors usually come from a
 | `HTML_UNSUPPORTED` | An HTML tag other than `<u>`, `<span>`, `<br>` was dropped; its text is kept. |
 | `COMMENT_DROPPED` | HTML comments were removed (one warning with the count). |
 | `HEADING_LEVEL_SKIPPED` | A heading level was skipped, e.g. from 1 to 3. Headings inside a quote or callout are left out of this check. |
+| `BREAK_RULE_INVALID` | An `o2t-break` block's text is not `page`, `right` or `left`; the block is dropped. |
+| `BREAK_NO_HEADING` | An `o2t-break` block has no heading after it; the block is dropped. |
+| `BREAK_IN_CONTAINER` | An `o2t-break` block inside a quote or callout; not read and not printed. |
 | `HEADING_EMPTY` | A heading without text was left out. |
 | `HEADING_RULE_NO_TERMS` | A glossary heading has no headings one level below it. |
 | `HEADING_IN_TERM` | A deeper heading inside a glossary term is printed without number. |

@@ -96,3 +96,10 @@ export {
   type EncounterWarning,
   type FoundEncounterBlock,
 } from './encounter';
+export {
+  attachNoteBreak,
+  BREAK_BLOCK_LANG,
+  scanBreakBlocks,
+  type BreakBlockScan,
+  type BreakWarning,
+} from './breaks';

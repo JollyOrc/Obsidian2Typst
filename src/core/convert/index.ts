@@ -54,6 +54,8 @@ import {
   planEntries,
   readDetailsBlock,
   readEntryBlock,
+  scanBreakBlocks,
+  attachNoteBreak,
   scanDetailsBlocks,
   scanEntryBlocks,
 } from '../markers';
@@ -470,11 +472,19 @@ export async function convert(input: ConvertInput): Promise<ConvertResult> {
   const detailsScan = scanDetailsBlocks(encounterScan.root);
   const detailReads = detailsScan.found.map(readDetailsBlock);
   const scan = scanEntryBlocks(detailsScan.root);
+  // US-051 AC-1 (SCAR-034): the break blocks leave the tree after the entry
+  // blocks; a valid block's rule attaches to the next top-level heading.
+  // US-051 AC-7: the exported note's own `typst-break` key (read by the
+  // plugin) attaches to the note's first top-level heading.
+  let breakScan = scanBreakBlocks(scan.root);
+  if (input.noteBreak !== undefined) {
+    breakScan = attachNoteBreak(breakScan, input.noteBreak);
+  }
   const reads = scan.found.map((found) =>
     readEntryBlock(found, input.settings.entries),
   );
   // US-011: the image in first position is taken out of the body first.
-  const plan = planCover(scan.root, input.settings.cover);
+  const plan = planCover(breakScan.root, input.settings.cover);
   const {root} = plan;
   const coverFile = coverNames(plan.target);
 
@@ -608,6 +618,7 @@ export async function convert(input: ConvertInput): Promise<ConvertResult> {
   for (const w of [
     ...detailsScan.warnings,
     ...scan.warnings,
+    ...breakScan.warnings,
     ...detailPlan.warnings,
     ...entryPlan.warnings,
     ...placed.warnings,
@@ -801,10 +812,18 @@ export async function convert(input: ConvertInput): Promise<ConvertResult> {
         }
       : undefined;
   // US-025 AC-2: breaks only when some level has a rule other than none.
+  // US-051 AC-2: also when a note rule exists (an `o2t-break` block or the
+  // note's own `typst-break` key).
   const rules = input.settings.breakBefore ?? {};
-  const breaks = Object.values(rules).some((rule) => rule !== 'none')
-    ? {rules, facingPages: input.settings.page.facingPages}
-    : undefined;
+  const breaks =
+    Object.values(rules).some((rule) => rule !== 'none') ||
+    breakScan.noteRules.size > 0
+      ? {
+          rules,
+          facingPages: input.settings.page.facingPages,
+          noteRules: breakScan.noteRules,
+        }
+      : undefined;
   const facingPages = input.settings.page.facingPages;
   const pageLines = bookLines(arranged, book, facingPages, folios, contents);
   const gone = new Set(
