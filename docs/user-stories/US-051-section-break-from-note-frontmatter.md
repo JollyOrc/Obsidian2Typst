@@ -2,7 +2,7 @@
 
 **Status:** Ready (G4 done 2026-12-05: #222, #223, #224 all green; full gate 3161/0/1 + integration 766/766)
 **Introduced:** 0.25.0
-**Implemented:** pending release (code done 2026-12-05)
+**Implemented:** 0.25.0 (code committed `87c21f4` 2026-12-05; release pending the owner's word)
 **Extends:** US-025 (page breaks by heading level; the break lines, the side rules and the run merge are reused unchanged)
 **Partner:** Obsidian Vault Compiler US-9.8 carries the key of every compiled note into the compiled note as an `o2t-break` block
 **Control project:** Jeeves vault `Projects/Obsidian2Typst/Page Breaks and Structure Questions.md` (issue #100, story A; G0 closed 2026-12-04, owner's answers round 2: the break goes into the frontmatter of the section's own note, carried by Vault Compiler into the compiled note)
