@@ -1029,8 +1029,12 @@ function renderPieces(
       const inner = renderBlocks(keep.blocks, ctx, true, outer);
       const line = keep.openLine;
       const spread = outer.facingPages ? 'true' : 'false';
+      // The fit-helper pattern (image.ts): `#context [#metadata(…) <label>]`
+      // — the outer `[...]` is content, the inner `#metadata(…)` a call, and
+      // the label attaches in markup mode. A bare `[...]` would print the call
+      // as text; a `{ … }` code block rejects the label (M45, 2nd failure).
       const rec = (label: string) =>
-        `#context [metadata((line: ${line}, spread: ${spread}, page: here().page())) <${label}>]`;
+        `#context [#metadata((line: ${line}, spread: ${spread}, page: here().page())) <${label}>]`;
       // US-052 AC-4 (#228): on facing pages the region may flow from the
       // left onto the right page of one spread, so the wrapper is breakable
       // and a forced break before it comes from `o2t-keep-break-before`;

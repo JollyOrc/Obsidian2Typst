@@ -68,6 +68,7 @@ describe('US-052 AC-1 block markers wrap the region, never printed', () => {
     expect(typ).toContain('#block(width: 100%)[');
     expect(typ).not.toContain('#block(breakable:');
     expect(typ).toContain('#if o2t-keep-break-before.contains(5)');
+    expect(typ).toContain('#context [#metadata(');
     expect(typ).toContain('<o2t-keep-start>');
     expect(typ).toContain('<o2t-keep-end>');
     expect(warnings).toEqual([]);
@@ -185,6 +186,31 @@ describe('US-052 AC-8 unmatched markers', () => {
         line: 7,
       },
     ]);
+  });
+});
+
+describe('US-052 parser: `%% … %%` is an Obsidian comment (M45 fix)', () => {
+  it('US-052: `%% keep %%` in the raw vault text is read as a marker, never printed', async () => {
+    const source = `${BOOK}\n\n%% keep %%\n\nSkill text.\n\n%% /keep %%\n\nAfter.`;
+    const {typ, warnings} = await convertWith(source, false);
+    expect(typ).toContain(KEPT);
+    expect(typ).not.toContain('%%');
+    expect(typ).not.toContain('<!--');
+    expect(warnings).toEqual([]);
+  });
+
+  it('US-052: `%% keep %%` on a heading line works from the raw text', async () => {
+    const source = `${BOOK}\n\n## Sect %% keep %%\n\nBody.`;
+    const {typ, warnings} = await convertWith(source, false);
+    expect(typ).toContain(KEPT);
+    expect(typ).not.toContain('%%');
+    expect(warnings).toEqual([]);
+  });
+
+  it('US-052: a lone `%%` in text stays literal (unclosed comment)', async () => {
+    const source = `${BOOK}\n\n100%% sure.`;
+    const {typ} = await convertWith(source, false);
+    expect(typ).toContain('100%% sure.');
   });
 });
 

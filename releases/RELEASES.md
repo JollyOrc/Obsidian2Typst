@@ -1,9 +1,12 @@
 # Releases
 
+- [v0.26.0](v0.26.0.md) — 2026-12-06 — keep-together markers (`%% keep %%`, spread variant, `KEEP_TOO_LONG`)
+
 | Version | Release Notes | Download |
 |---------|---------------|----------|
+| v0.26.0 | [release notes](v0.26.0.md) | [⬇ GitHub release 0.26.0](https://github.com/JollyOrc/Obsidian2Typst/releases/tag/0.26.0) |
+| v0.25.0 | [release notes](v0.25.0.md) | [⬇ GitHub release 0.25.0](https://github.com/JollyOrc/Obsidian2Typst/releases/tag/0.25.0) |
 | v0.24.0 | [release notes](v0.24.0.md) | [⬇ GitHub release 0.24.0](https://github.com/JollyOrc/Obsidian2Typst/releases/tag/0.24.0) |
-| v0.25.0 | [release notes](v0.25.0.md) | draft, not released |
 | v0.23.0 | [release notes](v0.23.0.md) | [⬇ GitHub release 0.23.0](https://github.com/JollyOrc/Obsidian2Typst/releases/tag/0.23.0) |
 | v0.22.0 | [release notes](v0.22.0.md) | [⬇ GitHub release 0.22.0](https://github.com/JollyOrc/Obsidian2Typst/releases/tag/0.22.0) |
 | v0.21.0 | [release notes](v0.21.0.md) | [⬇ GitHub release 0.21.0](https://github.com/JollyOrc/Obsidian2Typst/releases/tag/0.21.0) |

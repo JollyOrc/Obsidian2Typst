@@ -162,6 +162,52 @@ function unclosedNote(md: Md): void {
   );
 }
 
+/**
+ * US-052 (#227 fix, M45): Obsidian's `%% … %%` comment as an inline rule, the
+ * same conversion Obsidian's own AST does — `%% keep %%` becomes the HTML
+ * comment `<!-- keep -->`, which `build.ts` reads as a comment node. Runs
+ * before `link` (after `backticks`, so code spans stay literal); single-line
+ * only, an unclosed or empty `%%` is literal text.
+ */
+function obsidianComment(md: Md): void {
+  // A line that is only a comment is a block-level comment (Obsidian's AST
+  // does the same), so a standalone `%% keep %%` marker reaches the tree as a
+  // block comment node, not wrapped in a paragraph.
+  md.block.ruler.before(
+    'paragraph',
+    'obsidian_comment_block',
+    (state, startLine, endLine, silent) => {
+      const line = state.src
+        .slice(state.bMarks[startLine], state.eMarks[startLine])
+        .trim();
+      const m = /^%%([\s\S]*?)%%$/.exec(line);
+      if (m === null || m[1] === '') return false;
+      if (!silent) {
+        const token = state.push('html_block', '', 0);
+        token.content = `<!--${m[1]}-->`;
+        token.map = [startLine, startLine + 1];
+      }
+      state.line = startLine + 1;
+      return true;
+    },
+  );
+  md.inline.ruler.before('link', 'obsidian_comment', (state, silent) => {
+    const src = state.src;
+    const pos = state.pos;
+    if (src.charCodeAt(pos) !== 0x25 || src.charCodeAt(pos + 1) !== 0x25) {
+      return false;
+    }
+    const end = src.indexOf('%%', pos + 2);
+    if (end < 0 || end === pos + 2) return false;
+    if (!silent) {
+      const token = state.push('html_inline', '', 0);
+      token.content = `<!--${src.slice(pos + 2, end)}-->`;
+    }
+    state.pos = end + 2;
+    return true;
+  });
+}
+
 let instance: Md | undefined;
 
 export function markdown(): Md {
@@ -170,7 +216,8 @@ export function markdown(): Md {
       .use(footnote)
       .use(mark)
       .use(tasks)
-      .use(wikilink);
+      .use(wikilink)
+      .use(obsidianComment);
     footnoteReference(md);
     unclosedNote(md);
     tableExtraCells(md);
