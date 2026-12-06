@@ -40,7 +40,7 @@ const KEPT = '#block(breakable:';
 describe('US-052 AC-1 block markers wrap the region, never printed', () => {
   it('US-052 AC-1: keep … /keep around two blocks → one unbreakable block, no trace of the markers', async () => {
     const source = `${BOOK}\n\n${KEEP}\n\nSkill text.\n\n## Example\n\nText with words.\n\n${END}\n\nAfter.`;
-    const {typ, warnings} = await convertWith(source);
+    const {typ, warnings} = await convertWith(source, false);
     expect(typ).toContain(KEPT);
     expect(typ).toContain('Skill text.');
     expect(typ).toContain('Text with words.');
@@ -55,18 +55,29 @@ describe('US-052 AC-1 block markers wrap the region, never printed', () => {
       `${KEEP}\n\nFirst.\n\nSecond.\n\n${END}`,
       `${BOOK}\n\n${KEEP}\n\nLast.\n\n${END}`,
     ]) {
-      const {typ, warnings} = await convertWith(source);
+      const {typ, warnings} = await convertWith(source, false);
       expect(typ).toContain(KEPT);
       expect(typ).not.toContain('<!--');
       expect(warnings).toEqual([]);
     }
+  });
+
+  it('US-052 AC-4 emit: on facing pages the wrapper is breakable and the break-before conditional is present', async () => {
+    const source = `${BOOK}\n\n${KEEP}\n\nSkill text.\n\n${END}`;
+    const {typ, warnings} = await convertWith(source, true);
+    expect(typ).toContain('#block(width: 100%)[');
+    expect(typ).not.toContain('#block(breakable:');
+    expect(typ).toContain('#if o2t-keep-break-before.contains(5)');
+    expect(typ).toContain('<o2t-keep-start>');
+    expect(typ).toContain('<o2t-keep-end>');
+    expect(warnings).toEqual([]);
   });
 });
 
 describe('US-052 AC-2 heading-attached keep', () => {
   it('US-052 AC-2: `## Sect <!-- keep -->` keeps to the next h2, a `### Sub` inside does not close', async () => {
     const source = `${BOOK}\n\n## Sect ${KEEP}\n\nBody.\n\n### Sub\n\nSub body.\n\n## Next\n\nAfter.`;
-    const {typ, warnings} = await convertWith(source);
+    const {typ, warnings} = await convertWith(source, false);
     expect(typ).toContain(KEPT);
     expect(typ).toContain('== Sect');
     expect(typ).toContain('Sub body.');
@@ -78,7 +89,7 @@ describe('US-052 AC-2 heading-attached keep', () => {
 
   it('US-052 AC-2: a following h1 also closes the region', async () => {
     const source = `## Sect ${KEEP}\n\nBody.\n\n# Part\n\nAfter.`;
-    const {typ, warnings} = await convertWith(source);
+    const {typ, warnings} = await convertWith(source, false);
     expect(typ).toContain(KEPT);
     expect(typ).toContain('Body.');
     expect(warnings).toEqual([]);
@@ -88,7 +99,7 @@ describe('US-052 AC-2 heading-attached keep', () => {
 describe('US-052 AC-3 composed cases', () => {
   it('US-052 AC-3: region with a list and a quote → one unbreakable block around both', async () => {
     const source = `${BOOK}\n\n${KEEP}\n\n- one\n- two\n\n> quoted\n\n${END}\n\nAfter.`;
-    const {typ, warnings} = await convertWith(source);
+    const {typ, warnings} = await convertWith(source, false);
     const open = typ.indexOf(KEPT);
     expect(open).toBeGreaterThanOrEqual(0);
     expect(typ.indexOf('- one', open)).toBeGreaterThan(open);
@@ -98,7 +109,7 @@ describe('US-052 AC-3 composed cases', () => {
 
   it('US-052 AC-3: a US-025 break rule still applies before a kept heading run', async () => {
     const source = `${BOOK}\n\n## Sect ${KEEP}\n\nBody.`;
-    const {typ, warnings} = await convertWith(source, true, {h2: 'page'});
+    const {typ, warnings} = await convertWith(source, false, {h2: 'page'});
     // breakBefore h2 = page (US-025): the break line is written before the kept heading.
     expect(typ).toMatch(/#pagebreak\(weak: true\)/);
     expect(typ).toContain(KEPT);

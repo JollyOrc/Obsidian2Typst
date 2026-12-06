@@ -13,6 +13,7 @@ import {
   unsettledFitWarnings,
   withFitHints,
   withKeepDropped,
+  withKeepBreakBefore,
   keepTooLongLines,
   keepTooLongWarning,
   type CompileRequest,
@@ -266,8 +267,27 @@ export async function runExport(
       // warns KEEP_TOO_LONG and is re-compiled with its keep rule dropped
       // (`withKeepDropped`); the re-compile's result is exported.
       const facingPages = options.facingPages === true;
-      const tooLong = keepTooLongLines(result.keepSpans ?? [], facingPages);
-      if (tooLong.length > 0 && result.ok) {
+      let tooLong = keepTooLongLines(result.keepSpans ?? [], facingPages);
+      if (facingPages && tooLong.length > 0 && result.ok) {
+        // US-052 AC-4 (#228): a region crossing a spread boundary first gets
+        // a forced break before it, so it starts on a new spread and may flow
+        // left onto right; what still crosses after that is too long.
+        progress?.step({kind: 'compile', n: 0, limit: 0});
+        const brk = withKeepBreakBefore(doneSource, tooLong);
+        const recompiled = await compile({
+          file: names.typ,
+          source: brk,
+          files,
+          fonts: options.fonts,
+        });
+        if (recompiled.ok) {
+          result = recompiled;
+          doneSource = brk;
+          tooLong = keepTooLongLines(result.keepSpans ?? [], facingPages);
+        }
+      } else if (!facingPages && tooLong.length > 0 && result.ok) {
+        // US-052 AC-5 (#227): without facing pages a region over one page
+        // gets its keep rule dropped and is re-compiled breakable.
         progress?.step({kind: 'compile', n: 0, limit: 0});
         const dropped = withKeepDropped(doneSource, tooLong);
         const recompiled = await compile({

@@ -69,6 +69,38 @@ typst-break: right
 - The rule applies to the first heading of the note, too: a note that starts
   with `# One` and `h1: left` begins with a blank page.
 
+## Keep-together (`%% keep %%`)
+
+An Obsidian comment marker keeps a passage together on one page — or on one
+spread when the preset has facing pages on. The markers are never printed.
+
+```markdown
+%% keep %%
+A skill text and its illustrated example stay together.
+%% /keep %%
+```
+
+On a heading line, the marker keeps the heading and everything up to the next
+heading of the same or higher level (sub-headings included):
+
+```markdown
+## A section %% keep %%
+Everything under this heading stays together.
+```
+
+Rules:
+
+- Without facing pages, a kept passage moves to the next page as one piece.
+- With `facingPages: true`, it may flow from a left page onto the right page of
+  one spread; it never crosses a spread boundary. A passage that starts near
+  the end of a right page is moved to the next spread.
+- A passage taller than one page (or one spread) cannot be kept: the export
+  warns `KEEP_TOO_LONG` at the opening marker's line and the passage breaks
+  normally.
+- A marker inside a quote, callout or list is not read (`KEEP_IN_CONTAINER`); a
+  nested marker is ignored (`KEEP_NESTED`); an unclosed opener runs to the end
+  of the note (`KEEP_UNCLOSED`).
+
 ## Colophon and back notes
 
 The **colophon** (imprint) is the page at the front with the title, credits

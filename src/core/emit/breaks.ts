@@ -588,3 +588,12 @@ export function entriesLayoutHelper(bandSize: string): string {
   else if not next-opener and not next-left { pagebreak(weak: true) }
 }`;
 }
+
+/**
+ * US-052 AC-4 (#228): the forced break before a keep region that would cross
+ * a spread boundary — the only other `#pagebreak(` writer, next to
+ * `breakLines` (SCAR-017).
+ */
+export function keepBreakBeforeLine(line: number): string {
+  return `#if o2t-keep-break-before.contains(${line}) [#pagebreak(weak: true)]`;
+}

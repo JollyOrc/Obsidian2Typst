@@ -61,7 +61,13 @@ import {
   type LinkEnv,
   type Where,
 } from './inline';
-import {breakLines, mergeRules, ruleOf, type BreakOptions} from './breaks';
+import {
+  breakLines,
+  keepBreakBeforeLine,
+  mergeRules,
+  ruleOf,
+  type BreakOptions,
+} from './breaks';
 import type {BreakRule} from '../layout/page-setup';
 import {ptLength} from './length';
 import {rawBlock} from './raw';
@@ -1025,12 +1031,18 @@ function renderPieces(
       const spread = outer.facingPages ? 'true' : 'false';
       const rec = (label: string) =>
         `#context [metadata((line: ${line}, spread: ${spread}, page: here().page())) <${label}>]`;
+      // US-052 AC-4 (#228): on facing pages the region may flow from the
+      // left onto the right page of one spread, so the wrapper is breakable
+      // and a forced break before it comes from `o2t-keep-break-before`;
+      // without facing pages the wrapper is unbreakable unless dropped.
+      const wrap = outer.facingPages
+        ? `#block(width: 100%)[\n${inner}\n]`
+        : `#block(breakable: o2t-keep-dropped.contains(${line}), width: 100%)[\n${inner}\n]`;
+      const brk = outer.facingPages ? keepBreakBeforeLine(line) : '';
       return {
-        text: [
-          rec('o2t-keep-start'),
-          `#block(breakable: o2t-keep-dropped.contains(${line}), width: 100%)[\n${inner}\n]`,
-          rec('o2t-keep-end'),
-        ].join('\n'),
+        text: [brk, rec('o2t-keep-start'), wrap, rec('o2t-keep-end')]
+          .filter((part) => part !== '')
+          .join('\n'),
         kind: 'other',
       };
     }

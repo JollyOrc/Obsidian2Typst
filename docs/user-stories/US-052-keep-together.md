@@ -1,6 +1,6 @@
 # US-052 — Keep-together: `%% keep %%` blocks and heading-attached keep (issue #100, story B)
 
-**Status:** Ready (G3 done 2026-12-06: tickets #225–#228; G2 tests red 2026-12-06)
+**Status:** G4 done 2026-12-06 (#225–#228 all green; full gate 3178/0/1 + integration 768/768) — release prep (G5) next
 **Introduced:** 0.26.0
 **Implemented:** —
 **Extends:** US-025/US-051 (break lines); US-031 (internal keeps: statblocks, lists ≤ 10 items)

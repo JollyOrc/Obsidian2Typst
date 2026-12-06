@@ -295,6 +295,11 @@ export function compilingNotice(n: number, limit: number): string {
  * the note has keep regions; `withKeepDropped` replaces it with the lines.
  */
 export const KEEP_DROPPED_LINE = '#let o2t-keep-dropped = ()';
+/**
+ * US-052 AC-4 (#228): the keep-break-before line, written into the preamble
+ * next to the keep-dropped line; `withKeepBreakBefore` replaces it.
+ */
+export const KEEP_BREAK_BEFORE_LINE = '#let o2t-keep-break-before = ()';
 
 /**
  * US-052 AC-5 (#227): `typ` with its keep-dropped line replaced by `lines`
@@ -355,4 +360,21 @@ export function keepTooLongWarning(line: number): Warning {
     message: `The keep-together region from line ${line} runs over one page (or spread); the keep rule is dropped`,
     line,
   };
+}
+
+/**
+ * US-052 AC-4 (#228): `typ` with its keep-break-before line replaced by
+ * `lines` (the regions forced to start on a new spread). A text without the
+ * line is returned as it is.
+ */
+export function withKeepBreakBefore(
+  typ: string,
+  lines: readonly number[],
+): string {
+  if (!typ.includes(KEEP_BREAK_BEFORE_LINE)) return typ;
+  const entries = lines.map((n) => `${n}`).join(', ');
+  return typ.replace(
+    KEEP_BREAK_BEFORE_LINE,
+    () => `#let o2t-keep-break-before = (${entries === '' ? ':' : entries})`,
+  );
 }

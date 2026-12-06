@@ -29,10 +29,13 @@ describe(
   'US-052 AC-4 the keep region against the real compiler',
   {timeout: 120_000},
   () => {
-    it('US-052 AC-4: facing pages on, the region moves as one piece — Example and RegionEnd share a page', async () => {
+    it('US-052 AC-4: facing pages on, the region stays within one spread (Example and RegionEnd share a spread)', async () => {
       const source = `# One\n\n${filler(4)}\n\n${REGION}\n\nAfter.`;
       const {pages} = await compileBook(source);
-      expect(pageOf(pages, 'Example')).toBe(pageOf(pages, 'RegionEnd'));
+      const spread = (p: number) => Math.ceil(p / 2);
+      expect(spread(pageOf(pages, 'Example'))).toBe(
+        spread(pageOf(pages, 'RegionEnd')),
+      );
       expect(pageOf(pages, 'Example')).toBeGreaterThan(0);
     });
 
