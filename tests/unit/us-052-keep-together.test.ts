@@ -13,11 +13,15 @@ import {describe, expect, it} from 'vitest';
 import {type ConvertSettings} from '../../src/core/convert';
 import {A5_PRINT, SETTINGS, run} from '../support/convert';
 
-const convertWith = (source: string, facingPages = true) =>
+type Rule = 'none' | 'page' | 'right' | 'left';
+type Rules = Partial<Record<'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6', Rule>>;
+
+const convertWith = (source: string, facingPages = true, rules: Rules = {}) =>
   run(source, {
     settings: {
       ...SETTINGS,
       page: {...A5_PRINT, facingPages},
+      breakBefore: rules,
     } as ConvertSettings,
   });
 
@@ -35,7 +39,7 @@ const KEPT = '#block(breakable: false, width: 100%)[';
 
 describe('US-052 AC-1 block markers wrap the region, never printed', () => {
   it('US-052 AC-1: keep … /keep around two blocks → one unbreakable block, no trace of the markers', async () => {
-    const source = `${BOOK}\n\n${KEEP}\n\nSkill text.\n\n### Example\n\nText with words.\n\n${END}\n\nAfter.`;
+    const source = `${BOOK}\n\n${KEEP}\n\nSkill text.\n\n## Example\n\nText with words.\n\n${END}\n\nAfter.`;
     const {typ, warnings} = await convertWith(source);
     expect(typ).toContain(KEPT);
     expect(typ).toContain('Skill text.');
@@ -68,7 +72,7 @@ describe('US-052 AC-2 heading-attached keep', () => {
     expect(typ).toContain('Sub body.');
     expect(typ).not.toContain('<!--');
     // The heading's text and label are unchanged by the marker.
-    expect(typ).toMatch(/== Sect <h-sect>/);
+    expect(typ).toMatch(/== Sect\s+<h-sect>/);
     expect(warnings).toEqual([]);
   });
 
@@ -94,7 +98,7 @@ describe('US-052 AC-3 composed cases', () => {
 
   it('US-052 AC-3: a US-025 break rule still applies before a kept heading run', async () => {
     const source = `${BOOK}\n\n## Sect ${KEEP}\n\nBody.`;
-    const {typ, warnings} = await convertWith(source);
+    const {typ, warnings} = await convertWith(source, true, {h2: 'page'});
     // breakBefore h2 = page (US-025): the break line is written before the kept heading.
     expect(typ).toMatch(/#pagebreak\(weak: true\)/);
     expect(typ).toContain(KEPT);

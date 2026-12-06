@@ -897,6 +897,7 @@ export async function convert(input: ConvertInput): Promise<ConvertResult> {
     book: pageLines,
     unlistNested: contents !== null,
     fit: imageFit(input.settings, arranged, placed.bodies),
+    keeps: keepScan.regions,
     statblocks,
     details,
     encounters: encounters.size === 0 ? undefined : encounters,

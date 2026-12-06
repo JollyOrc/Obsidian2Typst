@@ -21,6 +21,7 @@ import {
   flattenLinks,
   keepLinks,
   type GlossaryPlan,
+  type KeepRegion,
 } from '../markers';
 import {indexHeadings, parseInline, visibleText} from '../parse';
 import type {BlockNode, HeadingIndex, InlineNode} from '../parse';
@@ -107,6 +108,8 @@ interface BlockEnv {
   entryLayout: EntryLayoutEnv | undefined;
   /** US-031 AC-11, AC-12: the heading of the chapter entry being written. */
   entryHeading: BlockNode | null;
+  /** US-052 AC-1 to AC-3 (#226): the keep regions; top level of the body only. */
+  keeps: readonly KeepRegion[];
 }
 
 /** US-031 AC-3, AC-4, AC-7: what the layout knows of one entry. */
@@ -995,7 +998,33 @@ function renderPieces(
       : {at: new Map<number, string>(), covered: new Set<number>()};
   // US-030 AC-16: blocks written beside a statblock, not again in the flow.
   const beside = new Set<number>();
+  // US-052 AC-1 to AC-3 (#226): the keep regions at the top level of the
+  // body — the region's first block emits the unbreakable wrapper, the rest
+  // are covered by it.
+  const keepAt = new Map<number, KeepRegion>();
+  const keepCovered = new Set<number>();
+  if (!nested && outer.where === 'body' && outer.entryHeading === null) {
+    for (const region of outer.keeps) {
+      if (region.blocks.length === 0) continue;
+      const start = blocks.indexOf(region.blocks[0] as BlockNode);
+      if (start < 0) continue;
+      keepAt.set(start, region);
+      for (const b of region.blocks) {
+        const at = blocks.indexOf(b);
+        if (at > start) keepCovered.add(at);
+      }
+    }
+  }
   const pieces: Piece[] = blocks.map((block, position): Piece => {
+    const keep = keepAt.get(position);
+    if (keep !== undefined) {
+      const inner = renderBlocks(keep.blocks, ctx, true, outer);
+      return {
+        text: `#block(breakable: false, width: 100%)[\n${inner}\n]`,
+        kind: 'other',
+      };
+    }
+    if (keepCovered.has(position)) return {text: '', kind: 'other'};
     const run = runs.at.get(position);
     if (run !== undefined) return {text: run, kind: 'other'};
     if (runs.covered.has(position)) return {text: '', kind: 'other'};
@@ -1614,6 +1643,11 @@ export interface BlockOptions {
    * removes it again. Default: none.
    */
   mark?: (line: number) => string;
+  /**
+   * US-052 AC-1 to AC-3 (#226): the keep regions of the top-level blocks;
+   * each region's blocks are wrapped in one unbreakable block. Default: none.
+   */
+  keeps?: readonly KeepRegion[];
 }
 
 /**
@@ -1660,6 +1694,7 @@ export function emitBlocks(
     encounters: options.encounters,
     entryLayout: options.entryLayout,
     entryHeading: null,
+    keeps: options.keeps ?? [],
   };
   const fit: BlockFit | undefined =
     options.fit === undefined ? undefined : {...options.fit, reserve: null};

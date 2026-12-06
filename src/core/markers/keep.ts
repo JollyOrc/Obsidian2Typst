@@ -221,15 +221,19 @@ export function scanKeepRegions(root: readonly BlockNode[]): KeepScan {
 
   const out = level(root, false);
   // Read through an un-narrowed alias: `open` is assigned inside `level`'s
-  // closures, which the control-flow analysis does not see.
-  const stillOpen = open as {openLine: number} | null;
+  // closures, which the control-flow analysis does not see. A heading-attached
+  // region ends at the note's end without a warning (AC-2); only a block
+  // opener without `/keep` warns (AC-8).
+  const stillOpen = open as {openLine: number; heading?: HeadingNode} | null;
   if (stillOpen !== null) {
-    warnings.push({
-      code: 'KEEP_UNCLOSED',
-      message:
-        'A %% keep %% marker with no %% /keep %% before the end of the note; the keep region runs to the end',
-      line: stillOpen.openLine,
-    });
+    if (stillOpen.heading === undefined) {
+      warnings.push({
+        code: 'KEEP_UNCLOSED',
+        message:
+          'A %% keep %% marker with no %% /keep %% before the end of the note; the keep region runs to the end',
+        line: stillOpen.openLine,
+      });
+    }
     close();
   }
   return {root: out, regions, warnings};

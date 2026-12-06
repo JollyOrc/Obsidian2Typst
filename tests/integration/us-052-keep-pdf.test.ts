@@ -37,7 +37,7 @@ describe(
     });
 
     it('US-052 AC-4: facing pages off, the region moves to a later page unsplit', async () => {
-      const source = `# One\n\n${filler(4)}\n\n${REGION}`;
+      const source = `# One\n\n${filler(10)}\n\n${REGION}`;
       const {pages} = await compileBook(source, {facingPages: false});
       expect(pageOf(pages, 'Example')).toBe(pageOf(pages, 'RegionEnd'));
       expect(pageOf(pages, 'Example')).toBeGreaterThan(1);
