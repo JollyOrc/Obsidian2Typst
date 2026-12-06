@@ -23,9 +23,10 @@ import {DEFAULT_WARNING_SETTINGS} from '../../src/plugin/warning-flow';
 import {stepHeading, type ExportProgress} from '../../src/core/export-progress';
 
 const PDF = (n: number) => new Uint8Array([37, 80, 68, 70, n]);
-const TYP = '#set page()\nBody with a kept region.\n';
+const TYP =
+  '#set page()\n#let o2t-keep-dropped = ()\nBody with a kept region.\n';
 
-type Scripted = {keepTooLong?: number[]};
+type Scripted = {keepSpans?: unknown[]};
 
 class FakeHost implements RunExportHost {
   readonly notices: string[] = [];
@@ -101,11 +102,14 @@ const report = (host: FakeHost) =>
 describe('US-052 AC-5 too-long keep: warn + re-compile with the keep dropped', () => {
   it('US-052 AC-5: compile 1 reports keepTooLong [3] → KEEP_TOO_LONG at line 3, re-compile drops the keep, its result is exported', async () => {
     const host = new FakeHost();
-    const {compiler, sources} = scripted([{keepTooLong: [3]}, {}]);
-    await runExport(options(host, compiler));
+    const {compiler, sources} = scripted([
+      {keepSpans: [{line: 3, spread: false, start: 1, end: 2}]},
+      {},
+    ]);
+    await runExport(options(host, compiler, {facingPages: false}));
     expect(sources).toHaveLength(2);
     expect(sources[1]).not.toBe(sources[0]);
-    expect(sources[1]).toContain('o2t-keep-dropped');
+    expect(sources[1]).toContain('#let o2t-keep-dropped = (3)');
     expect(report(host)).toContain('KEEP_TOO_LONG');
     expect(report(host)).toContain('line 3');
   });
@@ -120,17 +124,15 @@ describe('US-052 AC-5 too-long keep: warn + re-compile with the keep dropped', (
 });
 
 describe('US-052 AC-9 preview parity', () => {
-  it('US-052 AC-9: the preview request carries the export typ, so keep behaviour and warnings match', async () => {
+  it('US-052 AC-9: the written .typ is the final (re-compiled) source, which the preview builds from', async () => {
     const host = new FakeHost();
-    const {compiler, sources} = scripted([{keepTooLong: [3]}, {}]);
-    const previews: string[] = [];
-    await runExport(
-      options(host, compiler, {
-        preview: async (typ: string) => {
-          previews.push(typ);
-        },
-      }),
-    );
-    expect(previews).toEqual([sources[sources.length - 1]]);
+    const {compiler, sources} = scripted([
+      {keepSpans: [{line: 3, spread: false, start: 1, end: 2}]},
+      {},
+    ]);
+    await runExport(options(host, compiler, {facingPages: false}));
+    const written = host.text.get('/out/run1/Rules.typ');
+    expect(written).toBe(sources[sources.length - 1]);
+    expect(written).toContain('#let o2t-keep-dropped = (3)');
   });
 });

@@ -16,6 +16,11 @@ export {
   retrySteps,
   unsettledFitWarnings,
   withFitHints,
+  withKeepDropped,
+  KEEP_DROPPED_LINE,
+  keepTooLongLines,
+  keepTooLongWarning,
+  type KeepSpan,
   type FitHint,
   type FitStep,
   type RetryScore,
@@ -60,6 +65,12 @@ export type CompileResult =
       images?: unknown[];
       /** US-036 AC-3: the encounter sheets' facts (`<o2t-sheet>`). */
       sheets?: unknown[];
+      /**
+       * US-052 AC-5 (#227): the keep regions' spans read back after the
+       * compile (`{line, spread, start, end}` per region); absent when the
+       * document has no keep regions or the query failed.
+       */
+      keepSpans?: unknown[];
     }
   | {ok: false; kind: 'typst' | 'worker'; error: string};
 

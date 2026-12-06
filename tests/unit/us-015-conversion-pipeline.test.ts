@@ -170,6 +170,8 @@ describe('US-015 AC-2 skeleton and fixed order', () => {
       ['fit-image', 80],
       // US-028 AC-3 (TICKET-091): the image fit helper.
       ['fit-flow', 81],
+      // US-052 AC-5 (#227): the keep-dropped line.
+      ['keep-dropped', 82],
       ['callouts', 85],
       ['glossary', 86],
       // US-030 AC-15 (G4 #125): the statblock helper.

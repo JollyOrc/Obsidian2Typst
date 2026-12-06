@@ -289,3 +289,70 @@ export function compilingNotice(n: number, limit: number): string {
     ? CORE_STRINGS.compile.first
     : CORE_STRINGS.compile.again(n, limit);
 }
+
+/**
+ * US-052 AC-5 (#227): the keep-dropped line, written into the preamble when
+ * the note has keep regions; `withKeepDropped` replaces it with the lines.
+ */
+export const KEEP_DROPPED_LINE = '#let o2t-keep-dropped = ()';
+
+/**
+ * US-052 AC-5 (#227): `typ` with its keep-dropped line replaced by `lines`
+ * (the openers whose keep rule is dropped). A text without the line (no keep
+ * regions) is returned as it is.
+ */
+export function withKeepDropped(typ: string, lines: readonly number[]): string {
+  if (!typ.includes(KEEP_DROPPED_LINE)) return typ;
+  const entries = lines.map((n) => `${n}`).join(', ');
+  return typ.replace(
+    KEEP_DROPPED_LINE,
+    () => `#let o2t-keep-dropped = (${entries === '' ? ':' : entries})`,
+  );
+}
+
+/** US-052 AC-5 (#227): one keep span as the worker sent it. */
+export interface KeepSpan {
+  line: number;
+  spread: boolean;
+  start: number;
+  end: number;
+}
+
+/**
+ * US-052 AC-5 (#227): the opener lines whose kept region ran over one page
+ * (or one spread when `facingPages`): the end's spread differs from the
+ * start's — spread `ceil(p / 2)` on facing pages, the page itself else.
+ */
+export function keepTooLongLines(
+  spans: readonly unknown[],
+  facingPages: boolean,
+): number[] {
+  const spreadOf = (page: number): number =>
+    facingPages ? Math.ceil(page / 2) : page;
+  const out: number[] = [];
+  for (const span of spans) {
+    const r = span as Partial<KeepSpan>;
+    if (
+      typeof r.line === 'number' &&
+      typeof r.start === 'number' &&
+      typeof r.end === 'number' &&
+      spreadOf(r.end) !== spreadOf(r.start)
+    ) {
+      out.push(r.line);
+    }
+  }
+  return out;
+}
+
+/**
+ * US-052 AC-5 (#227): the warning for one dropped keep region, at the
+ * opening marker's line (post-compile; strict mode reports it but never
+ * stops, as the other post-compile warnings).
+ */
+export function keepTooLongWarning(line: number): Warning {
+  return {
+    code: 'KEEP_TOO_LONG',
+    message: `The keep-together region from line ${line} runs over one page (or spread); the keep rule is dropped`,
+    line,
+  };
+}

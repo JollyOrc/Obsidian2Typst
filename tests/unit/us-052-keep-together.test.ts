@@ -35,7 +35,7 @@ const lineOf = (source: string, marker: string): number =>
   source.split('\n').indexOf(marker) + 1;
 
 /** The kept region's emitted block, when AC-1 wraps it. */
-const KEPT = '#block(breakable: false, width: 100%)[';
+const KEPT = '#block(breakable:';
 
 describe('US-052 AC-1 block markers wrap the region, never printed', () => {
   it('US-052 AC-1: keep … /keep around two blocks → one unbreakable block, no trace of the markers', async () => {
@@ -45,7 +45,7 @@ describe('US-052 AC-1 block markers wrap the region, never printed', () => {
     expect(typ).toContain('Skill text.');
     expect(typ).toContain('Text with words.');
     expect(typ).toContain('After.');
-    expect(typ).not.toContain('keep');
+    expect(typ).not.toMatch(/keep\s*-->/);
     expect(typ).not.toContain('<!--');
     expect(warnings).toEqual([]);
   });

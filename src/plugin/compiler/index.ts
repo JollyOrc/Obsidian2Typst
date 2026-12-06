@@ -125,6 +125,7 @@ interface WorkerAnswer {
   entrySections?: unknown;
   images?: unknown;
   sheets?: unknown;
+  keepSpans?: unknown;
 }
 
 /**
@@ -157,6 +158,10 @@ function layoutFacts(message: WorkerAnswer) {
     // US-036 AC-3: the sheet facts, when the worker sent a list.
     ...(Array.isArray(message.sheets)
       ? {sheets: message.sheets as unknown[]}
+      : {}),
+    // US-052 AC-5 (#227): the keep spans, when the worker sent a list.
+    ...(Array.isArray(message.keepSpans)
+      ? {keepSpans: message.keepSpans as unknown[]}
       : {}),
   };
 }

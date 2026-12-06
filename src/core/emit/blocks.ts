@@ -110,6 +110,8 @@ interface BlockEnv {
   entryHeading: BlockNode | null;
   /** US-052 AC-1 to AC-3 (#226): the keep regions; top level of the body only. */
   keeps: readonly KeepRegion[];
+  /** US-052 AC-5 (#227): facing pages on; the keep records carry it. */
+  facingPages: boolean;
 }
 
 /** US-031 AC-3, AC-4, AC-7: what the layout knows of one entry. */
@@ -1019,8 +1021,16 @@ function renderPieces(
     const keep = keepAt.get(position);
     if (keep !== undefined) {
       const inner = renderBlocks(keep.blocks, ctx, true, outer);
+      const line = keep.openLine;
+      const spread = outer.facingPages ? 'true' : 'false';
+      const rec = (label: string) =>
+        `#context [metadata((line: ${line}, spread: ${spread}, page: here().page())) <${label}>]`;
       return {
-        text: `#block(breakable: false, width: 100%)[\n${inner}\n]`,
+        text: [
+          rec('o2t-keep-start'),
+          `#block(breakable: o2t-keep-dropped.contains(${line}), width: 100%)[\n${inner}\n]`,
+          rec('o2t-keep-end'),
+        ].join('\n'),
         kind: 'other',
       };
     }
@@ -1648,6 +1658,8 @@ export interface BlockOptions {
    * each region's blocks are wrapped in one unbreakable block. Default: none.
    */
   keeps?: readonly KeepRegion[];
+  /** US-052 AC-5 (#227): facing pages on (default false). */
+  facingPages?: boolean;
 }
 
 /**
@@ -1695,6 +1707,7 @@ export function emitBlocks(
     entryLayout: options.entryLayout,
     entryHeading: null,
     keeps: options.keeps ?? [],
+    facingPages: options.facingPages ?? false,
   };
   const fit: BlockFit | undefined =
     options.fit === undefined ? undefined : {...options.fit, reserve: null};

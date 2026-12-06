@@ -110,7 +110,7 @@ fixed by the story that owns the code.
 | `KEEP_NESTED` | US-052 AC-6 | `A %% keep %% marker inside another keep region is ignored` (at the marker's line) | active |
 | `KEEP_IN_CONTAINER` | US-052 AC-7 | `%% keep %% inside a quote or callout; not read and not printed` (at the marker's line) | active |
 | `KEEP_UNCLOSED` | US-052 AC-8 | opener: `A %% keep %% marker with no %% /keep %% before the end of the note; the keep region runs to the end`; stray closer: `A %% /keep %% marker with no open keep region; the marker is dropped` | active |
-| `KEEP_TOO_LONG` | US-052 AC-5 | `The keep-together region from line <N> runs over one page (or spread); the keep rule is dropped` (at the opening marker's line; read after the compile, #227) | reserved |
+| `KEEP_TOO_LONG` | US-052 AC-5 | `The keep-together region from line <N> runs over one page (or spread); the keep rule is dropped` (at the opening marker's line; read after the compile, #227) | active |
 
 Not used (decided): `HEADING_DUPLICATE` (repeated titles are numbered silently,
 US-002 AC-3) and `LINK_LOCAL_FILE` (links to local files get a footnote,

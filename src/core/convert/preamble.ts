@@ -3,6 +3,7 @@
 //
 // Later stories register their rules here with the order numbers reserved in
 // the story (text-and-fonts 40, cover 90), so no other rule moves.
+import {KEEP_DROPPED_LINE} from '../compile/settle';
 import {
   FIT_FLOW_HELPER,
   FIT_HINT_LINES,
@@ -51,6 +52,8 @@ export interface PreambleContext {
   details?: string | null;
   /** US-043: the encounter row helpers; null when no block is drawn. */
   encounter?: string | null;
+  /** US-052 AC-5 (#227): true when the note has keep regions. */
+  keeps?: boolean;
 }
 
 /** One rule of the preamble; `render` returns null when it writes nothing. */
@@ -130,6 +133,13 @@ export const PREAMBLE_RULES: readonly PreambleRule[] = [
     order: 81,
     render: ({usesFitFlow}) =>
       usesFitFlow === true ? `${FIT_HINT_LINES}\n${FIT_FLOW_HELPER}` : null,
+  },
+  {
+    // US-052 AC-5 (#227): the keep-dropped line, only when the note has
+    // keep regions; `withKeepDropped` rewrites it for the re-compile.
+    id: 'keep-dropped',
+    order: 82,
+    render: ({keeps}) => (keeps === true ? KEEP_DROPPED_LINE : null),
   },
   {
     // US-016 AC-11: after the image helper, before the cover; only when the

@@ -12,6 +12,9 @@ import {
   retrySteps,
   unsettledFitWarnings,
   withFitHints,
+  withKeepDropped,
+  keepTooLongLines,
+  keepTooLongWarning,
   type CompileRequest,
   type CompileResult,
   type FitStep,
@@ -252,15 +255,35 @@ export async function runExport(
         limit: options.fitCompileLimit ?? FIT_COMPILE_LIMIT,
       });
       if (done === null || cancelled()) return {cancelled: true};
-      const {result} = done;
+      let {result} = done;
+      let doneSource = done.source;
       if (!result.ok) {
         status = result.kind === 'typst' ? 'compile-error' : 'compiler-failed';
         host.notice(failedNotice(result.error));
         return {failed: true};
       }
+      // US-052 AC-5 (#227): a kept region that ran over one page (or spread)
+      // warns KEEP_TOO_LONG and is re-compiled with its keep rule dropped
+      // (`withKeepDropped`); the re-compile's result is exported.
+      const facingPages = options.facingPages === true;
+      const tooLong = keepTooLongLines(result.keepSpans ?? [], facingPages);
+      if (tooLong.length > 0 && result.ok) {
+        progress?.step({kind: 'compile', n: 0, limit: 0});
+        const dropped = withKeepDropped(doneSource, tooLong);
+        const recompiled = await compile({
+          file: names.typ,
+          source: dropped,
+          files,
+          fonts: options.fonts,
+        });
+        if (recompiled.ok) {
+          result = recompiled;
+          doneSource = dropped;
+        }
+      }
       // US-028 AC-17: the .typ of the result, when it is not the one written.
-      if (done.source !== options.typ) {
-        await host.writeExportFile(`${dir}/${names.typ}`, done.source);
+      if (doneSource !== options.typ) {
+        await host.writeExportFile(`${dir}/${names.typ}`, doneSource);
       }
       // US-037 AC-4 to AC-10: the book's PDF opens as spreads when it has
       // facing pages; the sheet below is written as compiled (AC-5). The
@@ -290,6 +313,12 @@ export async function runExport(
               : []),
           ];
       if (result.settled === false) warnings.push(LAYOUT_NOT_SETTLED_WARNING);
+      // US-052 AC-5 (#227): one KEEP_TOO_LONG per dropped keep region, at the
+      // opening marker's line (post-compile; strict mode reports it but never
+      // stops, as the other post-compile warnings).
+      for (const line of tooLong) {
+        warnings.push(keepTooLongWarning(line));
+      }
       if (spreads?.status === 'failed') {
         warnings.push(pageLayoutFailedWarning(spreads.reason));
       }

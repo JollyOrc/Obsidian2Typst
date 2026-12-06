@@ -1309,3 +1309,5 @@ clean; unit+plugin 3004 passed / 13 failed (only US-052) / 1 todo; the
 integration file 2 red, full integration suite not re-run (no `src` change).
 
 At G4 #225 (2026-12-06) AC-6, AC-7, AC-8 and the AC-10 guards green. At G4 #226 (2026-12-06) AC-1, AC-2, AC-3 green too (region wrapped in one unbreakable block); the US-052 unit file is 13/13, the integration file 2/2 (page-level keep on the real compiler). Remaining red: AC-5/AC-9 plugin (#227), spread layout (#228).
+
+At G4 #227 (2026-12-06) AC-5 and AC-9 green (plugin file 3/3: re-compile with `withKeepDropped`, KEEP_TOO_LONG in the report, written .typ = final source). Full integration 768/768. Remaining red: none for #225–#227; spread layout is #228.

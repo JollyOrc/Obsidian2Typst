@@ -41,6 +41,8 @@ export const PLUGIN_NAMES: readonly string[] = Object.freeze([
   'o2t-even',
   'o2t-fit',
   'o2t-fit-decision',
+  'o2t-keep-start',
+  'o2t-keep-end',
   'o2t-fit-hints',
   'o2t-fit-pinned',
   'o2t-fitted',

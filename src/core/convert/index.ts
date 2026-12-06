@@ -898,6 +898,7 @@ export async function convert(input: ConvertInput): Promise<ConvertResult> {
     unlistNested: contents !== null,
     fit: imageFit(input.settings, arranged, placed.bodies),
     keeps: keepScan.regions,
+    facingPages: input.settings.page.facingPages === true,
     statblocks,
     details,
     encounters: encounters.size === 0 ? undefined : encounters,
@@ -984,6 +985,8 @@ export async function convert(input: ConvertInput): Promise<ConvertResult> {
         encounters.size > 0
           ? `${ENTRY_MARKS_DEF}\n${ENCOUNTER_HELPER_DEF}`
           : null,
+      // US-052 AC-5 (#227): the keep-dropped line when the note has regions.
+      keeps: keepScan.regions.length > 0,
       // US-031: the entry layout, only when a chapter places an entry.
       entries:
         entryLayout === undefined

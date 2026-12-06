@@ -9,7 +9,12 @@ import {TypstSnippet} from '@myriaddreamin/typst.ts/dist/esm/contrib/snippet.mjs
 import {loadFonts} from '@myriaddreamin/typst.ts/dist/esm/options.init.mjs';
 import {scanWordGaps, type EntryPages} from '../../core/checks/word-gaps';
 import {layoutSettled} from '../../core/compile';
-import {FIT_DECISION_LABEL, IMAGE_FACT_LABEL} from '../../core/emit/fit-label';
+import {
+  FIT_DECISION_LABEL,
+  IMAGE_FACT_LABEL,
+  KEEP_END_LABEL,
+  KEEP_START_LABEL,
+} from '../../core/emit/fit-label';
 import type {FaceInfo} from '../../core/fonts';
 
 /** Sends a message to the plugin; `transfer` lists buffers that move. */
@@ -116,6 +121,8 @@ export interface LayoutFacts {
   images?: unknown[];
   /** US-036 AC-3: the encounter sheets' `<o2t-sheet>` facts. */
   sheets?: unknown[];
+  /** US-052 AC-5 (#227): the keep regions' spans `{line, spread, start, end}`. */
+  keepSpans?: unknown[];
 }
 
 /** US-031 AC-14: a document with an entries chapter writes these facts. */
@@ -139,6 +146,7 @@ export async function readLayoutFacts(
   decisions: boolean,
   entries = false,
   images = false,
+  keeps = false,
 ): Promise<LayoutFacts> {
   try {
     return await compiler.runWithWorld({mainFilePath}, async (world) => {
@@ -176,12 +184,51 @@ export async function readLayoutFacts(
           // no facts, no IMAGE_LOW_DPI
         }
       }
-      if (!decisions) return facts;
-      try {
-        const values = await queryList(world, FIT_DECISION_LABEL);
-        if (values !== null) facts.fitDecisions = values;
-      } catch {
-        // AC-5: no decisions, no warning.
+      if (decisions) {
+        try {
+          const values = await queryList(world, FIT_DECISION_LABEL);
+          if (values !== null) facts.fitDecisions = values;
+        } catch {
+          // AC-5: no decisions, no warning.
+        }
+      }
+      if (keeps) {
+        try {
+          // US-052 AC-5 (#227): a region's start and end records, merged by
+          // line; a region is too long when its end spread differs from its
+          // start spread (computed by the export, which knows facing pages).
+          const starts = await queryList(world, KEEP_START_LABEL);
+          const ends = await queryList(world, KEEP_END_LABEL);
+          if (starts !== null && ends !== null) {
+            const endByLine = new Map<number, {page: number}>();
+            for (const e of ends) {
+              const r = e as {line?: number; page?: number};
+              if (typeof r.line === 'number' && typeof r.page === 'number')
+                endByLine.set(r.line, {page: r.page});
+            }
+            const spans: unknown[] = [];
+            for (const st of starts) {
+              const r = st as {line?: number; spread?: boolean; page?: number};
+              const end =
+                typeof r.line === 'number' ? endByLine.get(r.line) : undefined;
+              if (
+                typeof r.line === 'number' &&
+                typeof r.page === 'number' &&
+                end !== undefined
+              ) {
+                spans.push({
+                  line: r.line,
+                  spread: r.spread === true,
+                  start: r.page,
+                  end: end.page,
+                });
+              }
+            }
+            if (spans.length > 0) facts.keepSpans = spans;
+          }
+        } catch {
+          // no keep spans, no KEEP_TOO_LONG
+        }
       }
       return facts;
     });
@@ -260,6 +307,8 @@ export function createWorkerCore(post: Post): {
       message.source.includes(ENTRY_FACTS) ||
         message.source.includes(SHEET_FACTS),
       message.source.includes(`<${IMAGE_FACT_LABEL}>`),
+      // US-052 AC-5 (#227): a document with keep regions writes their records.
+      message.source.includes(`<${KEEP_START_LABEL}>`),
     );
     if (vector) {
       post({type: 'vector-compiled', id: message.id, vector: buffer, ...fit}, [

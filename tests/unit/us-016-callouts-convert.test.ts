@@ -506,6 +506,9 @@ describe('US-016 AC-11 names the plugin defines (template)', () => {
       'o2t-fit-pinned',
       'o2t-fitted',
       'o2t-icon',
+      // US-052 AC-5 (#227): the keep region records.
+      'o2t-keep-end',
+      'o2t-keep-start',
       'o2t-part',
       'o2t-sb-box',
       'o2t-section-end',

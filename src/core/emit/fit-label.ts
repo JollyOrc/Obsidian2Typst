@@ -12,3 +12,11 @@ export const FIT_DECISION_LABEL = 'o2t-fit-decision';
  * worker queries it (this file keeps the worker's imports small).
  */
 export const IMAGE_FACT_LABEL = 'o2t-image';
+
+/**
+ * US-052 AC-5 (#227): the labels of a keep region's start and end records,
+ * `(line, spread, page)` written around the unbreakable block; the worker
+ * queries them and a region whose start and end spread differ is too long.
+ */
+export const KEEP_START_LABEL = 'o2t-keep-start';
+export const KEEP_END_LABEL = 'o2t-keep-end';
