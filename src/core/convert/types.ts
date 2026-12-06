@@ -158,4 +158,9 @@ export interface ConvertResult {
    * `entries.encounterSheetFile` is on and there is something to track.
    */
   sheetTyp?: string;
+  /**
+   * US-052 AC-1, AC-2 (#225): the keep regions the scan found; absent when
+   * there are none. #226 emits each region as one unbreakable block.
+   */
+  keepRegions?: import('../markers/keep').KeepRegion[];
 }

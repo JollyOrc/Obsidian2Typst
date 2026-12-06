@@ -56,6 +56,7 @@ import {
   readEntryBlock,
   scanBreakBlocks,
   attachNoteBreak,
+  scanKeepRegions,
   scanDetailsBlocks,
   scanEntryBlocks,
 } from '../markers';
@@ -480,11 +481,15 @@ export async function convert(input: ConvertInput): Promise<ConvertResult> {
   if (input.noteBreak !== undefined) {
     breakScan = attachNoteBreak(breakScan, input.noteBreak);
   }
+  // US-052 AC-1 (SCAR-034): the keep markers leave the tree after the break
+  // blocks, before any step reads it; the regions are computed here and
+  // emitted as unbreakable blocks by the emitter (#226).
+  const keepScan = scanKeepRegions(breakScan.root);
   const reads = scan.found.map((found) =>
     readEntryBlock(found, input.settings.entries),
   );
   // US-011: the image in first position is taken out of the body first.
-  const plan = planCover(breakScan.root, input.settings.cover);
+  const plan = planCover(keepScan.root, input.settings.cover);
   const {root} = plan;
   const coverFile = coverNames(plan.target);
 
@@ -619,6 +624,7 @@ export async function convert(input: ConvertInput): Promise<ConvertResult> {
     ...detailsScan.warnings,
     ...scan.warnings,
     ...breakScan.warnings,
+    ...keepScan.warnings,
     ...detailPlan.warnings,
     ...entryPlan.warnings,
     ...placed.warnings,
@@ -1035,5 +1041,6 @@ export async function convert(input: ConvertInput): Promise<ConvertResult> {
     })),
     ...(ctx.fixedImages.length > 0 ? {images: [...ctx.fixedImages]} : {}),
     ...(sheetTyp === null ? {} : {sheetTyp}),
+    ...(keepScan.regions.length > 0 ? {keepRegions: keepScan.regions} : {}),
   };
 }

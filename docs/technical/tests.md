@@ -1293,3 +1293,19 @@ the level rule). At G4 #224 (2026-12-05) AC-7 green (`readNoteBreak` in
 `src/core/presets/note-preset.ts`, read in `convertNote`, refusal status
 `note-break`). Full gate: typecheck + eslint + prettier clean; unit+plugin+
 tooling 3161/0/1; integration 766/766.
+
+## US-052 — keep-together (G2 2026-12-06; G4 #225 2026-12-06 — scan green, emission red)
+
+At G2 red for the missing feature; guards green. Unit
+`tests/unit/us-052-keep-together.test.ts` (12 tests: AC-1, AC-2, AC-3, AC-6,
+AC-7, AC-8 red; AC-10 guards green) — markers arrive as `<!-- keep -->`
+comments (Obsidian delivers `%% … %%` as comment nodes). Plugin
+`tests/plugin/us-052-keep-too-long.test.ts` (3 tests: AC-5 red, AC-5 guard and
+AC-9 red). Integration `tests/integration/us-052-keep-pdf.test.ts` (2 tests,
+both red: AC-4 region moves as one piece, facing pages on and off; the region
+splits across pages without the feature). Test plan
+`docs/drafts/US-052-test-plan.md`. Gate at G2: typecheck + eslint + prettier
+clean; unit+plugin 3004 passed / 13 failed (only US-052) / 1 todo; the
+integration file 2 red, full integration suite not re-run (no `src` change).
+
+At G4 #225 (2026-12-06) AC-6, AC-7, AC-8 and the AC-10 guards green; AC-1, AC-2, AC-3 red until #226 (the region is not wrapped yet).

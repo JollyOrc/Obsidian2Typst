@@ -103,3 +103,9 @@ export {
   type BreakBlockScan,
   type BreakWarning,
 } from './breaks';
+export {
+  scanKeepRegions,
+  type KeepRegion,
+  type KeepScan,
+  type KeepWarning,
+} from './keep';
