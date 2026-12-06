@@ -1,8 +1,8 @@
 # US-052 — Keep-together: `%% keep %%` blocks and heading-attached keep (issue #100, story B)
 
-**Status:** G4 done 2026-12-06 (#225–#228 all green; full gate 3178/0/1 + integration 768/768) — release prep (G5) next
+**Status:** Done (0.26.0, 2026-12-06; M45 + book run passed on `0.26.0-m45.3`)
 **Introduced:** 0.26.0
-**Implemented:** 0.26.0 (#225–#228, release prep pending the owner's word)
+**Implemented:** 0.26.0 (#225–#228, release commit `409c3b5`, tag `0.26.0`)
 **Extends:** US-025/US-051 (break lines); US-031 (internal keeps: statblocks, lists ≤ 10 items)
 **Control project:** Jeeves vault `Projects/Obsidian2Typst/Page Breaks and Structure Questions.md` (issue #100, story B; G0 closed 2026-12-06)
 
