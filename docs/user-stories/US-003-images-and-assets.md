@@ -48,6 +48,28 @@ copied next to it,
   typ: #image("assets/crypt.png", width: 225pt)
   ```
   47 of the 64 images of the real file have no alt text and get no caption.
+  **Amended 2026-12-08 (size-only alt text, owner's decision):** an alt text
+  without a pipe that is a size by AC-2c (`N` or `NxM`, trimmed) is the size,
+  not a caption, as in Obsidian (its help shows `![250](url)` as width 250). A
+  zero size is ignored (no size, no caption, AC-2c). Any other alt text
+  without a pipe stays the caption; a caption that is only a number needs a
+  pipe. The Vault Compiler writes every sized embed `![[a.png|200]]` as
+  `![200](assets/a.png)`, so this form reaches books from both sides:
+  ```
+  md : ![500](assets/crypt.png)
+  typ: #image("assets/crypt.png", width: 375pt)
+  md : ![300x200](assets/crypt.png)
+  typ: #image("assets/crypt.png", width: 225pt, height: 150pt)
+  md : ![0](assets/crypt.png)
+  typ: #fit-image("assets/crypt.png")
+  md : ![2024|300](assets/crypt.png)
+  typ: #figure(image("assets/crypt.png", width: 225pt), caption: [2024], numbering: none)
+  md : ![500 px](assets/crypt.png)
+  typ: #figure(fit-image("assets/crypt.png"), caption: [500 px], numbering: none)
+  ```
+  With picture fitting on (US-028) the size goes into the `fit-flow` call as
+  for `![|500](…)`: never wider than the text. Before 0.27.1 these printed the
+  number as a caption and drew no size.
 
 - **AC-1c (image in a paragraph with other content):** 5 paragraphs of the
   real file mix images with text. An image is always a block, never part of a
