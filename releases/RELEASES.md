@@ -1,10 +1,12 @@
 # Releases
 
+- [v0.27.1](v0.27.1.md) — 2026-12-08 — size-only alt text (`![500](…)`) is the size, not a caption
 - [v0.27.0](v0.27.0.md) — 2026-12-08 — keep-together, reliably (marker fix, spreads, `typst-keep`, kept callout types)
 - [v0.26.0](v0.26.0.md) — 2026-12-06 — keep-together markers (`%% keep %%`, spread variant, `KEEP_TOO_LONG`)
 
 | Version | Release Notes | Download |
 |---------|---------------|----------|
+| v0.27.1 | [release notes](v0.27.1.md) | [⬇ GitHub release 0.27.1](https://github.com/JollyOrc/Obsidian2Typst/releases/tag/0.27.1) |
 | v0.27.0 | [release notes](v0.27.0.md) | [⬇ GitHub release 0.27.0](https://github.com/JollyOrc/Obsidian2Typst/releases/tag/0.27.0) |
 | v0.26.0 | [release notes](v0.26.0.md) | [⬇ GitHub release 0.26.0](https://github.com/JollyOrc/Obsidian2Typst/releases/tag/0.26.0) |
 | v0.25.0 | [release notes](v0.25.0.md) | [⬇ GitHub release 0.25.0](https://github.com/JollyOrc/Obsidian2Typst/releases/tag/0.25.0) |
