@@ -329,4 +329,9 @@ export const STRINGS = {
     builtinValue: (shown: string): string =>
       `${shown}; built-in value; set it in a preset note`,
   },
+  // US-053 AC-18: the line the reading view shows for a marker block.
+  markerBlocks: {
+    keep: 'keep together',
+    breakBefore: (rule: string): string => `break before: ${rule}`,
+  },
 } as const;

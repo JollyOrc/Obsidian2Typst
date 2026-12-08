@@ -16,6 +16,9 @@ import {
   withKeepBreakBefore,
   keepTooLongLines,
   keepTooLongWarning,
+  keepNotSettledWarning,
+  keepRecompileFailedWarning,
+  KEEP_PASS_LIMIT,
   type CompileRequest,
   type CompileResult,
   type FitStep,
@@ -263,43 +266,68 @@ export async function runExport(
         host.notice(failedNotice(result.error));
         return {failed: true};
       }
-      // US-052 AC-5 (#227): a kept region that ran over one page (or spread)
-      // warns KEEP_TOO_LONG and is re-compiled with its keep rule dropped
-      // (`withKeepDropped`); the re-compile's result is exported.
+      // US-052 AC-4, AC-5, US-053 AC-7: the keep passes. A region crossing a
+      // spread boundary `floor(p / 2)` (facing pages) gets a forced break to
+      // the next left page; one still crossing after its break is too long:
+      // KEEP_TOO_LONG, break removed, keep rule dropped. Without facing pages
+      // a region over one page is dropped at once. Regions shifted across a
+      // boundary by an earlier pass get the same in the next pass, until
+      // nothing new crosses, at most KEEP_PASS_LIMIT re-compiles; what still
+      // newly crosses then warns KEEP_NOT_SETTLED. A failed re-compile keeps
+      // the previous result and warns KEEP_RECOMPILE_FAILED (rule 8). Each
+      // pass is written from the settled source, whose keep lines are still
+      // the empty placeholders; the written .typ is the last pass (AC-16).
       const facingPages = options.facingPages === true;
-      let tooLong = keepTooLongLines(result.keepSpans ?? [], facingPages);
-      if (facingPages && tooLong.length > 0 && result.ok) {
-        // US-052 AC-4 (#228): a region crossing a spread boundary first gets
-        // a forced break before it, so it starts on a new spread and may flow
-        // left onto right; what still crosses after that is too long.
+      const keepWarnings: Warning[] = [];
+      const base = doneSource;
+      const breaks: number[] = [];
+      const dropped: number[] = [];
+      for (let pass = 0; ; pass++) {
+        const crossing = keepTooLongLines(
+          result.keepSpans ?? [],
+          facingPages,
+        ).filter((line) => !dropped.includes(line));
+        const tooLong = facingPages
+          ? crossing.filter((line) => breaks.includes(line))
+          : crossing;
+        const fresh = facingPages
+          ? crossing.filter((line) => !breaks.includes(line))
+          : [];
+        if (tooLong.length === 0 && fresh.length === 0) break;
+        for (const line of tooLong) {
+          keepWarnings.push(keepTooLongWarning(line));
+          dropped.push(line);
+          const at = breaks.indexOf(line);
+          if (at >= 0) breaks.splice(at, 1);
+        }
+        if (pass >= KEEP_PASS_LIMIT) {
+          for (const line of fresh) {
+            keepWarnings.push(keepNotSettledWarning(line));
+          }
+          break;
+        }
+        breaks.push(...fresh);
         progress?.step({kind: 'compile', n: 0, limit: 0});
-        const brk = withKeepBreakBefore(doneSource, tooLong);
+        const next = withKeepDropped(
+          withKeepBreakBefore(
+            base,
+            [...breaks].sort((x, y) => x - y),
+          ),
+          [...dropped].sort((x, y) => x - y),
+        );
         const recompiled = await compile({
           file: names.typ,
-          source: brk,
+          source: next,
           files,
           fonts: options.fonts,
         });
-        if (recompiled.ok) {
-          result = recompiled;
-          doneSource = brk;
-          tooLong = keepTooLongLines(result.keepSpans ?? [], facingPages);
+        if (cancelled()) return {cancelled: true};
+        if (!recompiled.ok) {
+          keepWarnings.push(keepRecompileFailedWarning(recompiled.error));
+          break;
         }
-      } else if (!facingPages && tooLong.length > 0 && result.ok) {
-        // US-052 AC-5 (#227): without facing pages a region over one page
-        // gets its keep rule dropped and is re-compiled breakable.
-        progress?.step({kind: 'compile', n: 0, limit: 0});
-        const dropped = withKeepDropped(doneSource, tooLong);
-        const recompiled = await compile({
-          file: names.typ,
-          source: dropped,
-          files,
-          fonts: options.fonts,
-        });
-        if (recompiled.ok) {
-          result = recompiled;
-          doneSource = dropped;
-        }
+        result = recompiled;
+        doneSource = next;
       }
       // US-028 AC-17: the .typ of the result, when it is not the one written.
       if (doneSource !== options.typ) {
@@ -336,9 +364,7 @@ export async function runExport(
       // US-052 AC-5 (#227): one KEEP_TOO_LONG per dropped keep region, at the
       // opening marker's line (post-compile; strict mode reports it but never
       // stops, as the other post-compile warnings).
-      for (const line of tooLong) {
-        warnings.push(keepTooLongWarning(line));
-      }
+      warnings.push(...keepWarnings);
       if (spreads?.status === 'failed') {
         warnings.push(pageLayoutFailedWarning(spreads.reason));
       }

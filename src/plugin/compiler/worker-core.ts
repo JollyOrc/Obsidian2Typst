@@ -200,11 +200,11 @@ export async function readLayoutFacts(
           const starts = await queryList(world, KEEP_START_LABEL);
           const ends = await queryList(world, KEEP_END_LABEL);
           if (starts !== null && ends !== null) {
-            const endByLine = new Map<number, {page: number}>();
+            const endByLine = new Map<number, {page: number; over: boolean}>();
             for (const e of ends) {
-              const r = e as {line?: number; page?: number};
+              const r = e as {line?: number; page?: number; over?: boolean};
               if (typeof r.line === 'number' && typeof r.page === 'number')
-                endByLine.set(r.line, {page: r.page});
+                endByLine.set(r.line, {page: r.page, over: r.over === true});
             }
             const spans: unknown[] = [];
             for (const st of starts) {
@@ -221,6 +221,8 @@ export async function readLayoutFacts(
                   spread: r.spread === true,
                   start: r.page,
                   end: end.page,
+                  // US-053 AC-7: the end below the page's bottom margin.
+                  ...(end.over ? {over: true} : {}),
                 });
               }
             }

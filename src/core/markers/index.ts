@@ -6,6 +6,7 @@ export {
   defaultCalloutTitle,
   findCallout,
   parseCalloutHeader,
+  resolveCalloutKeep,
   resolveCalloutStyle,
   type Callout,
   type CalloutHeader,
@@ -104,8 +105,11 @@ export {
   type BreakWarning,
 } from './breaks';
 export {
+  calloutRegions,
+  KEEP_BLOCK_LANG,
   scanKeepRegions,
   type KeepRegion,
+  type KeepScanOptions,
   type KeepScan,
   type KeepWarning,
 } from './keep';

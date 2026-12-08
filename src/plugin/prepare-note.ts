@@ -13,6 +13,7 @@ import {
   nameKey,
   pickActive,
   readNoteBreak,
+  readNoteKeep,
   readNotePreset,
   resolveFields,
 } from '../core/presets';
@@ -43,7 +44,8 @@ export type PresetRefusal = {
     | 'no-preset'
     | 'invalid-preset'
     | 'note-preset'
-    | 'note-break';
+    | 'note-break'
+    | 'note-keep';
   message: string;
 };
 
@@ -239,6 +241,13 @@ export async function convertNote(
   if (noteBreak.kind === 'bad') {
     return {ok: false, status: 'note-break', message: noteBreak.message};
   }
+  // US-053 AC-11: the note's own `typst-keep` key, read the same way.
+  const noteKeep = readNoteKeep(
+    span === null || 'unclosed' in span ? null : span.yaml,
+  );
+  if (noteKeep.kind === 'bad') {
+    return {ok: false, status: 'note-keep', message: noteKeep.message};
+  }
   // US-028 AC-16: the fallback converts without image fit.
   const images =
     options.imagesOff === true
@@ -249,6 +258,7 @@ export async function convertNote(
     noteName: noteNameOf(path),
     notePath: path,
     noteBreak: noteBreak.kind === 'rule' ? noteBreak.rule : undefined,
+    noteKeep: noteKeep.kind === 'keep' ? true : undefined,
     // US-023 AC-1, AC-9: the hook when the template copy defines `template`,
     // read from the text read above (each preparation, SCAR-016). A text that
     // is not null is the one `template: true` stands for (the callback above).

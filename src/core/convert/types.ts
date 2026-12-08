@@ -131,6 +131,12 @@ export interface ConvertInput {
    * heading. Optional.
    */
   noteBreak?: BreakRule;
+  /**
+   * US-053 AC-11: the exported note's own `typst-keep: true` frontmatter key
+   * (the plugin reads and validates it); keeps the note's first top-level
+   * heading's section. Optional.
+   */
+  noteKeep?: boolean;
 }
 
 /** US-015 AC-8: one line of the `.typ` and the source line it comes from. */

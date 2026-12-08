@@ -38,9 +38,11 @@ export {
 export {
   ACTIVE_PRESET_CHOICE,
   NOTE_BREAK_KEY,
+  NOTE_KEEP_KEY,
   NOTE_PRESET_KEY,
   notePresetChoices,
   readNoteBreak,
+  readNoteKeep,
   readNotePreset,
   type NoteBreakRead,
   type NotePresetChoice,

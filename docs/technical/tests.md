@@ -1313,3 +1313,43 @@ At G4 #225 (2026-12-06) AC-6, AC-7, AC-8 and the AC-10 guards green. At G4 #226 
 At G4 #227 (2026-12-06) AC-5 and AC-9 green (plugin file 3/3: re-compile with `withKeepDropped`, KEEP_TOO_LONG in the report, written .typ = final source). Full integration 768/768. Remaining red: none for #225–#227; spread layout is #228.
 
 At G4 #228 (2026-12-06) AC-4 green: unit emit test (breakable wrapper + break-before on facing pages), integration same-spread on facing pages / unsplit page move facing off. US-052 tests all green (17/17 unit+plugin, 2/2 integration).
+
+## US-053 — keep-together, reliably (G2 2026-12-08; G4 #229 2026-12-08)
+
+At G2 red for the missing feature; guards green. Markers are written as the
+author writes them (`%% keep %%`), so the plugin's parser rules are part of
+every case. Unit `tests/unit/us-053-keep-reliably.test.ts` (41 tests: AC-1 to
+AC-6, AC-8 to AC-14, AC-17). Plugin `tests/plugin/us-053-keep-passes.test.ts`
+(AC-7, AC-16), `tests/plugin/us-053-note-key.test.ts` (AC-11),
+`tests/plugin/us-053-marker-blocks.test.ts` (AC-18). Integration
+`tests/integration/us-053-keep-pdf.test.ts` (AC-15, real compiler). Changed with
+pointers: `tests/unit/us-052-keep-together.test.ts` (KEEP_IN_CONTAINER text,
+AC-4), `tests/plugin/us-052-keep-too-long.test.ts` (one-entry list `(3,)`,
+AC-7), `tests/unit/us-015-warning-registry.test.ts` (exact list of the codes
+still reserved). Test plan `docs/drafts/US-053-test-plan.md`.
+
+| AC | Tests | Green since |
+|---|---|---|
+| AC-1 marker line ends the block above | unit AC-1 (picture, table row, paragraph, list, callout, quote; fence, `---`, footnote, HTML block; indented / `> ` stays in container; old-behaviour guard) | #229 |
+| AC-2 other comment lines unchanged | unit AC-2 | G2 (guard) |
+| AC-3 KEEP_NOT_ALONE | unit AC-3 (line of text, table cell, footnote; code span, fence, `\%%`; heading marker) | #229 |
+| AC-4 container message | unit AC-4; US-052 unit AC-7 | #229 |
+| AC-6 outer keep wins | unit AC-6 (heading in heading, heading in block, block in heading, equal level, kept callout) | #229 (kept callout case: G2 guard, preset field in #231) |
+| AC-5 heading inside its region | unit AC-5 (heading between the records, break lines before the wrapper, label once); integration AC-5 (near-page-tall region, facing off) | #230 (unit) |
+| AC-8 breaks and entries inside a region | unit AC-8 (level rule, `o2t-break` block, entry region, empty region) | #230 |
+| AC-9 the `o2t-keep` block | unit AC-9 (section kept, same Typst as the heading marker, with `o2t-break` both orders, duplicates) | #230 |
+| AC-10 block edge cases | unit AC-10 (body, no heading, container) | #230 |
+| AC-11 the note's own key | plugin `us-053-note-key.test.ts` (true, false/empty/absent, refused values, read now, key + block, look-alike) | #230 |
+| AC-12 the preset field `callouts.<style>.keep` | unit AC-12 (true/false, non-booleans incl. `null` → preset problem at its line, inheritance via `default`, unknown type → `default`) | #231 (G2 test's line number corrected 4 → 5) |
+| AC-13 kept callout types | unit AC-13 (wrapper at the callout's first line; not in list/quote/callout; facing-on break line `to: "even"` → #232); integration "kept callout type" | #231 (unit, facing off) |
+| AC-14 byte-identical without the field | unit AC-14 | G2 (guard), kept green by #231 |
+| AC-7 spreads, passes, valid lists, failed re-compile | plugin `us-053-keep-passes.test.ts` (floor spreads, break to even page, `(n,)` and `()`, 3-compile shift, too long in the loop, KEEP_NOT_SETTLED at 6 compiles, facing off drops, KEEP_RECOMPILE_FAILED); US-052 plugin `(3,)`; integration facing-on cases, too-long region, 50 kept callouts | #232 |
+| AC-16 preview parity | plugin AC-16 (written .typ = last pass) | #232 |
+| AC-15 content reaches the PDF | integration `us-053-keep-pdf.test.ts` (each source facing off/on at every filler length, AC-5 page-foot heading, too-long region prints all, 50 kept callouts) | #232 (all green 779/779) |
+| AC-17 nothing else changes | unit AC-17 (no records/preamble without a source; twice byte-identical); G4 #233 measurement: 16 notes × 3 setups converted by 0.26.0 (worktree of `51ab42d`) and by the working tree in separate processes — 48 outputs (Typst + warnings) byte-identical; a keep note differs (harness check). Scratch `Gits/scratch/us053-g4/corpus.test.ts` | #233 |
+| AC-18 reading-view lines | plugin `us-053-marker-blocks.test.ts` | #233 |
+| AC-9 contract sample | plugin `us-046-contract-samples.test.ts` (the Vault Compiler sample's `o2t-keep` block keeps `Skill Card`; copy sha256 `478b1ce5…` equal in both repos) | #233 |
+
+At G4 #229 (2026-12-08) AC-1, AC-3, AC-4, AC-6 green; full integration 770/779, the 9 red all in `us-053-keep-pdf.test.ts` (later tickets). Found for #232: facing off, a false KEEP_TOO_LONG when the unbreakable block moves to the next page and its start record (written before the block) stays behind (picture-line case, filler n=16).
+
+At G4 #232 (2026-12-08) AC-7 and AC-16 green; full integration 779/779 (the AC-5 PDF case and every facing-on case green). Records moved inside the wrapper (measured: outside, a region on p. 3 read p. 2 → p. 4); the end record carries `over` (below the page's bottom margin) so a region taller than a page is still found. G2 test corrections with pointers: `(:)` → `()` (an empty dictionary has no `.contains`, measured), detail-row count in the facing-off case, wrapper line before the start record in AC-5/AC-13; US-016 plugin-name list gains `o2t-keep-over`.

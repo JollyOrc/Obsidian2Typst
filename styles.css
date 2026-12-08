@@ -325,3 +325,10 @@
 .o2t-progress-warning strong {
   display: block;
 }
+
+/* US-053 AC-18: an o2t-keep / o2t-break block in the reading view. */
+.o2t-marker-block {
+  color: var(--text-faint);
+  font-size: var(--font-smallest);
+  font-style: italic;
+}

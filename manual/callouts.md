@@ -74,6 +74,7 @@ callouts:
     title: {text: "Example", color: "#8b5a2b"}   # text: "" = no title line
     font: {family: "EB Garamond", size: 9.5}     # size in pt
     icon: "Layout/Icons/quill.png"               # vault path, or "none"
+    keep: true                   # keep each box on one page (or spread)
   rule-box:                      # your own type: > [!rule-box]
     fill: "#eeeeee"
 ```
@@ -107,6 +108,22 @@ A style of your own named like an alias (`summary`) wins over the alias.
   1 em high before the title and copied into the export like other images. A
   missing icon gives `CALLOUT_ICON_MISSING` and the box is drawn without it. A
   box without a title has no icon.
+
+### Keeping a box together
+
+`keep: true` keeps every box of the style on one page, or on one spread with
+facing pages, as a [keep-together region](book-structure.md#keep-together-keep)
+would: a box that would be split moves to the next page (on facing pages, the
+next left page). `keep` follows the same chain as the other fields, so
+`callouts.default.keep: true` keeps every box whose own style does not say
+`keep: false`; an alias uses its target's `keep`. Only `true` or `false`; any
+other value is a preset problem.
+
+Only boxes at the top level of the note are kept. A box inside a list, a quote
+or another box, or inside a creature entry, is not kept (a page cannot break
+there). A box inside a keep-together region is part of that region. A box
+longer than one page (or spread) is split as before and gives
+`KEEP_TOO_LONG`.
 
 ## Seeing the result
 

@@ -89,6 +89,10 @@ describe('US-015 AC-7 the registry of warning codes', () => {
       .filter((r) => r.status === 'reserved')
       .map((r) => r.code)
       .sort();
+    // US-053 (#229–#233): codes reserved at G3 2026-12-08; each ticket removes
+    // the codes it makes active (KEEP_NOT_ALONE with #229; KEEP_BREAK_DROPPED,
+    // KEEP_BLOCK_INVALID, KEEP_NO_HEADING with #230; KEEP_NOT_SETTLED,
+    // KEEP_RECOMPILE_FAILED with #232) — none left.
     expect(reserved).toEqual([]);
   });
 });

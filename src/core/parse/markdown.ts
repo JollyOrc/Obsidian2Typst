@@ -163,6 +163,14 @@ function unclosedNote(md: Md): void {
 }
 
 /**
+ * US-053 AC-1: a keep marker line — `%% keep %%` or `%% /keep %%` alone on its
+ * line, inner text trimmed and case ignored. Only these lines end the block
+ * above them (owner G-1, 2026-12-08); every other `%%` line keeps its 0.26.0
+ * behaviour (AC-2).
+ */
+const KEEP_MARKER_LINE = /^%%\s*\/?keep\s*%%$/i;
+
+/**
  * US-052 (#227 fix, M45): Obsidian's `%% … %%` comment as an inline rule, the
  * same conversion Obsidian's own AST does — `%% keep %%` becomes the HTML
  * comment `<!-- keep -->`, which `build.ts` reads as a comment node. Runs
@@ -172,25 +180,30 @@ function unclosedNote(md: Md): void {
 function obsidianComment(md: Md): void {
   // A line that is only a comment is a block-level comment (Obsidian's AST
   // does the same), so a standalone `%% keep %%` marker reaches the tree as a
-  // block comment node, not wrapped in a paragraph.
+  // block comment node, not wrapped in a paragraph. US-053 AC-1: a keep marker
+  // line also interrupts a paragraph, reference, quote or list (and, through
+  // the `blockquote` terminators, a table); in that check (`silent`) only a
+  // marker line matches, so other comment lines stay in their block (AC-2).
   md.block.ruler.before(
     'paragraph',
     'obsidian_comment_block',
     (state, startLine, endLine, silent) => {
+      if ((state.sCount[startLine] ?? 0) - state.blkIndent >= 4) return false;
       const line = state.src
         .slice(state.bMarks[startLine], state.eMarks[startLine])
         .trim();
       const m = /^%%([\s\S]*?)%%$/.exec(line);
       if (m === null || m[1] === '') return false;
-      if (!silent) {
-        const token = state.push('html_block', '', 0);
-        token.content = `<!--${m[1]}-->`;
-        token.map = [startLine, startLine + 1];
-      }
+      if (silent) return KEEP_MARKER_LINE.test(line);
+      const token = state.push('html_block', '', 0);
+      token.content = `<!--${m[1]}-->`;
+      token.map = [startLine, startLine + 1];
       state.line = startLine + 1;
       return true;
     },
+    {alt: ['paragraph', 'reference', 'blockquote', 'list']},
   );
+  htmlBlockStopsAtMarker(md);
   md.inline.ruler.before('link', 'obsidian_comment', (state, silent) => {
     const src = state.src;
     const pos = state.pos;
@@ -206,6 +219,50 @@ function obsidianComment(md: Md): void {
     state.pos = end + 2;
     return true;
   });
+}
+
+/**
+ * US-053 AC-1: an HTML block ends only at a blank line, so a keep marker line
+ * directly under one would be swallowed as HTML. This wrapper ends the HTML
+ * block before the first marker line at its own indent; the marker line is
+ * then read on its own.
+ */
+function htmlBlockStopsAtMarker(md: Md): void {
+  type BlockRule = (
+    state: Md['block']['State']['prototype'],
+    start: number,
+    end: number,
+    silent: boolean,
+  ) => boolean;
+  const entry = (
+    md.block.ruler as unknown as {__rules__: RuleEntry[]}
+  ).__rules__.find((rule) => rule.name === 'html_block');
+  if (entry === undefined) return;
+  const original = entry.fn as BlockRule;
+  md.block.ruler.at(
+    'html_block',
+    ((state, start, end, silent) => {
+      const first = state.tokens.length;
+      if (!original(state, start, end, silent)) return false;
+      if (silent) return true;
+      for (let line = start + 1; line < state.line; line++) {
+        if ((state.sCount[line] ?? 0) - state.blkIndent >= 4) continue;
+        const text = state.src
+          .slice(state.bMarks[line], state.eMarks[line])
+          .trim();
+        if (!KEEP_MARKER_LINE.test(text)) continue;
+        const token = state.tokens[first];
+        if (token !== undefined) {
+          token.content = state.getLines(start, line, state.blkIndent, true);
+          token.map = [start, line];
+        }
+        state.line = line;
+        break;
+      }
+      return true;
+    }) as BlockRule as never,
+    {alt: entry.alt},
+  );
 }
 
 let instance: Md | undefined;

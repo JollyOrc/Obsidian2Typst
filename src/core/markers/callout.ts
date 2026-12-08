@@ -154,6 +154,8 @@ export interface CalloutPresetStyle {
   title?: {text?: string | null; color?: string | null} | null;
   font?: {family?: string | null; size?: number | null} | null;
   icon?: string | null;
+  /** US-053 AC-12: keep every top-level callout of the style together. */
+  keep?: boolean | null;
 }
 
 /** The preset field `callouts`: styles by name (US-016 AC-7). */
@@ -220,6 +222,40 @@ function first<T>(...values: (T | null | undefined)[]): T | undefined {
   return values.find((v): v is T => v !== undefined && v !== null);
 }
 
+/** US-016 AC-8, AC-10: the style name of a type (itself, its alias target, or `default`). */
+function styleName(
+  type: string,
+  settings: CalloutsSettings,
+): {name: string; known: boolean} {
+  if (own(settings, type) || own(BUILTIN_CALLOUT_STYLES, type)) {
+    return {name: type, known: true};
+  }
+  if (own(CALLOUT_ALIASES, type)) {
+    return {name: CALLOUT_ALIASES[type] as string, known: true};
+  }
+  return {name: 'default', known: false};
+}
+
+/**
+ * US-053 AC-12: whether callouts of type `type` (lower case) are kept
+ * together: the style's `keep`, else `callouts.default`'s, else false (the
+ * built-in styles say nothing). The name is found as for the look, so an
+ * alias uses its target's `keep`. Kept apart from {@link CalloutStyle}, so
+ * the Typst style dictionary never gains the field (AC-14).
+ */
+export function resolveCalloutKeep(
+  type: string,
+  settings: CalloutsSettings = {},
+): boolean {
+  const {name} = styleName(type, settings);
+  return (
+    first(
+      own(settings, name) ? settings[name]?.keep : undefined,
+      own(settings, 'default') ? settings['default']?.keep : undefined,
+    ) ?? false
+  );
+}
+
 /** The result of {@link resolveCalloutStyle}. */
 export interface ResolvedCallout {
   /** The style name written to the Typst (`default` for an unknown type). */
@@ -244,15 +280,7 @@ export function resolveCalloutStyle(
   type: string,
   settings: CalloutsSettings = {},
 ): ResolvedCallout {
-  let name = 'default';
-  let known = true;
-  if (own(settings, type) || own(BUILTIN_CALLOUT_STYLES, type)) {
-    name = type;
-  } else if (own(CALLOUT_ALIASES, type)) {
-    name = CALLOUT_ALIASES[type] as string;
-  } else {
-    known = false;
-  }
+  const {name, known} = styleName(type, settings);
   const chain: CalloutPresetStyle[] = [
     own(settings, name) ? (settings[name] ?? {}) : {},
     own(BUILTIN_CALLOUT_STYLES, name)

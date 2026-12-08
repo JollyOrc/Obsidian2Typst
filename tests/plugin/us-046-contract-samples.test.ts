@@ -68,6 +68,18 @@ describe('US-046 AC-1: the Vault Compiler sample', () => {
     expect(list).toContain('Lost Pilgrim');
     expect(list.indexOf('Fen Hare')).toBeLessThan(list.indexOf('Lost Pilgrim'));
   });
+
+  // US-053 AC-9 (#233): the sample's `o2t-keep` block (Vault Compiler US-9.9)
+  // keeps the next heading's section, heading included, and is not printed.
+  it('keeps the Skill Card section of its o2t-keep block', async () => {
+    const {typ} = await convertSample(sample);
+    expect(typ.split('<o2t-keep-start>').length - 1).toBe(1);
+    const start = typ.indexOf('<o2t-keep-start>');
+    const region = typ.slice(start, typ.indexOf('<o2t-keep-end>', start));
+    expect(region).toContain('Skill Card');
+    expect(region).toContain('Practice makes a steady hand.');
+    expect(typ).not.toContain('o2t-keep\n');
+  });
 });
 
 /** US-046 AC-2: the answer as the kept file writes it. */

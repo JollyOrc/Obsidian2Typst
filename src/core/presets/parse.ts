@@ -606,6 +606,17 @@ function readCalloutStyle(
     problems,
   );
   if (icon !== undefined) out.icon = icon;
+  // US-053 AC-12: `keep` keeps every top-level callout of the style together;
+  // only true or false (also `null` is refused: it would read as unset).
+  if (Object.hasOwn(style, 'keep')) {
+    const keep = style['keep'];
+    if (typeof keep === 'boolean') out.keep = keep;
+    else
+      problems.push({
+        path: `${at}.keep`,
+        message: `${at}.keep must be true or false`,
+      });
+  }
   return out;
 }
 

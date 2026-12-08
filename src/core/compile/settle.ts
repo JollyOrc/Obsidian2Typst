@@ -300,6 +300,21 @@ export const KEEP_DROPPED_LINE = '#let o2t-keep-dropped = ()';
  * next to the keep-dropped line; `withKeepBreakBefore` replaces it.
  */
 export const KEEP_BREAK_BEFORE_LINE = '#let o2t-keep-break-before = ()';
+/**
+ * US-053 AC-7: true (in context) when the current position is below the
+ * page's bottom margin — the end of an unbreakable region taller than the
+ * page, which Typst lets run over the page foot on one page. Read by the end
+ * record (`over`). The margin is the page's set bottom margin; `auto` or a
+ * relative value counts as Typst's default (2.5 / 21 of the shorter side).
+ */
+export const KEEP_OVER_DEF = [
+  '#let o2t-keep-over() = {',
+  '  let m = page.margin',
+  '  let b = if type(m) == dictionary { m.at("bottom", default: m.at("y", default: m.at("rest", default: auto))) } else { m }',
+  '  let b = if type(b) == length { b } else { calc.min(page.width, page.height) * 2.5 / 21 }',
+  '  here().position().y > page.height - b + 0.5pt',
+  '}',
+].join('\n');
 
 /**
  * US-052 AC-5 (#227): `typ` with its keep-dropped line replaced by `lines`
@@ -308,11 +323,21 @@ export const KEEP_BREAK_BEFORE_LINE = '#let o2t-keep-break-before = ()';
  */
 export function withKeepDropped(typ: string, lines: readonly number[]): string {
   if (!typ.includes(KEEP_DROPPED_LINE)) return typ;
-  const entries = lines.map((n) => `${n}`).join(', ');
   return typ.replace(
     KEEP_DROPPED_LINE,
-    () => `#let o2t-keep-dropped = (${entries === '' ? ':' : entries})`,
+    () => `#let o2t-keep-dropped = ${typstLineArray(lines)}`,
   );
+}
+
+/**
+ * US-053 AC-7: `lines` as a Typst array for any count — `()`, `(3,)`,
+ * `(3, 9)`. One entry needs the comma: `(3)` is an integer and `.contains`
+ * fails on it; `(:)` is an empty dictionary, which has no `.contains`
+ * either (both measured 2026-12-08, Typst 0.14.2).
+ */
+export function typstLineArray(lines: readonly number[]): string {
+  if (lines.length === 1) return `(${lines[0]},)`;
+  return `(${lines.map((n) => `${n}`).join(', ')})`;
 }
 
 /** US-052 AC-5 (#227): one keep span as the worker sent it. */
@@ -321,19 +346,23 @@ export interface KeepSpan {
   spread: boolean;
   start: number;
   end: number;
+  /** US-053 AC-7: the end lies below the page's bottom margin (too tall). */
+  over?: boolean;
 }
 
 /**
  * US-052 AC-5 (#227): the opener lines whose kept region ran over one page
  * (or one spread when `facingPages`): the end's spread differs from the
- * start's — spread `ceil(p / 2)` on facing pages, the page itself else.
+ * start's — spread `floor(p / 2)` on facing pages (odd pages are right-hand
+ * pages, so the spreads are {1}, {2, 3}, {4, 5} …; US-053 AC-7), the page
+ * itself else.
  */
 export function keepTooLongLines(
   spans: readonly unknown[],
   facingPages: boolean,
 ): number[] {
   const spreadOf = (page: number): number =>
-    facingPages ? Math.ceil(page / 2) : page;
+    facingPages ? Math.floor(page / 2) : page;
   const out: number[] = [];
   for (const span of spans) {
     const r = span as Partial<KeepSpan>;
@@ -341,7 +370,7 @@ export function keepTooLongLines(
       typeof r.line === 'number' &&
       typeof r.start === 'number' &&
       typeof r.end === 'number' &&
-      spreadOf(r.end) !== spreadOf(r.start)
+      (spreadOf(r.end) !== spreadOf(r.start) || r.over === true)
     ) {
       out.push(r.line);
     }
@@ -372,9 +401,29 @@ export function withKeepBreakBefore(
   lines: readonly number[],
 ): string {
   if (!typ.includes(KEEP_BREAK_BEFORE_LINE)) return typ;
-  const entries = lines.map((n) => `${n}`).join(', ');
   return typ.replace(
     KEEP_BREAK_BEFORE_LINE,
-    () => `#let o2t-keep-break-before = (${entries === '' ? ':' : entries})`,
+    () => `#let o2t-keep-break-before = ${typstLineArray(lines)}`,
   );
+}
+
+/** US-053 AC-7: the most re-compiles the keep passes make (G0: 3 at N = 10…200). */
+export const KEEP_PASS_LIMIT = 5;
+
+/** US-053 AC-7: a region still newly crossing after the last pass. */
+export function keepNotSettledWarning(line: number): Warning {
+  return {
+    code: 'KEEP_NOT_SETTLED',
+    message: `The keep-together region from line ${line} could not be placed within ${KEEP_PASS_LIMIT} passes; it may be split`,
+    line,
+  };
+}
+
+/** US-053 AC-7 (rule 8): a keep re-compile failed; the previous result is kept. */
+export function keepRecompileFailedWarning(error: string): Warning {
+  return {
+    code: 'KEEP_RECOMPILE_FAILED',
+    message: `A keep-together re-compile failed; the previous result is kept. Typst says: ${error}`,
+    line: 0,
+  };
 }

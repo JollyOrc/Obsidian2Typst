@@ -139,7 +139,8 @@ describe('US-052 AC-7 marker inside a container', () => {
     const {typ, warnings} = await convertWith(source);
     expect(warnings).toContainEqual({
       code: 'KEEP_IN_CONTAINER',
-      message: '%% keep %% inside a quote or callout; not read and not printed',
+      message:
+        '%% keep %% inside a list, quote or callout; not read and not printed', // text changed by US-053 AC-4
       line: 5,
     });
     expect(typ).not.toContain('<!--');
@@ -151,7 +152,8 @@ describe('US-052 AC-7 marker inside a container', () => {
     const {typ, warnings} = await convertWith(source);
     expect(warnings).toContainEqual({
       code: 'KEEP_IN_CONTAINER',
-      message: '%% keep %% inside a quote or callout; not read and not printed',
+      message:
+        '%% keep %% inside a list, quote or callout; not read and not printed', // text changed by US-053 AC-4
       line: 5,
     });
     expect(typ).not.toContain(KEPT);

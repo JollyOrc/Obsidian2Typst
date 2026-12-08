@@ -991,21 +991,6 @@ function renderPieces(
   outer: BlockEnv,
   lead?: string,
 ): Piece[] {
-  // US-025, US-026, US-027: the lines put in front of the top-level blocks
-  // of the body and after the last one; US-028 reads them before the blocks
-  // are written (a page break after an image's paragraph). Not inside a
-  // chapter entry, whose layout writes its own breaks (US-031 AC-16).
-  const top =
-    !nested && outer.where === 'body' && outer.entryHeading === null
-      ? topLines(blocks, outer)
-      : null;
-  // US-031 AC-5 to AC-10: the runs of chapter entries at the top level.
-  const runs =
-    !nested && outer.where === 'body' && outer.entryHeading === null
-      ? entryRuns(blocks, ctx, outer)
-      : {at: new Map<number, string>(), covered: new Set<number>()};
-  // US-030 AC-16: blocks written beside a statblock, not again in the flow.
-  const beside = new Set<number>();
   // US-052 AC-1 to AC-3 (#226): the keep regions at the top level of the
   // body — the region's first block emits the unbreakable wrapper, the rest
   // are covered by it.
@@ -1023,6 +1008,33 @@ function renderPieces(
       }
     }
   }
+  // US-025, US-026, US-027: the lines put in front of the top-level blocks
+  // of the body and after the last one; US-028 reads them before the blocks
+  // are written (a page break after an image's paragraph). Not inside a
+  // chapter entry, whose layout writes its own breaks (US-031 AC-16).
+  // US-053 AC-8: a heading inside a keep region (not its first block) cannot
+  // break there; its break is dropped with one KEEP_BREAK_DROPPED.
+  const inKeep = new Set<BlockNode>(
+    [...keepCovered].map((at) => blocks[at] as BlockNode),
+  );
+  const top =
+    !nested && outer.where === 'body' && outer.entryHeading === null
+      ? topLines(blocks, outer, inKeep)
+      : null;
+  for (const line of top?.dropped ?? []) {
+    ctx.warn(
+      'KEEP_BREAK_DROPPED',
+      'A page break inside a keep-together region is dropped',
+      line,
+    );
+  }
+  // US-031 AC-5 to AC-10: the runs of chapter entries at the top level.
+  const runs =
+    !nested && outer.where === 'body' && outer.entryHeading === null
+      ? entryRuns(blocks, ctx, outer)
+      : {at: new Map<number, string>(), covered: new Set<number>()};
+  // US-030 AC-16: blocks written beside a statblock, not again in the flow.
+  const beside = new Set<number>();
   const pieces: Piece[] = blocks.map((block, position): Piece => {
     const keep = keepAt.get(position);
     if (keep !== undefined) {
@@ -1039,14 +1051,23 @@ function renderPieces(
       // left onto the right page of one spread, so the wrapper is breakable
       // and a forced break before it comes from `o2t-keep-break-before`;
       // without facing pages the wrapper is unbreakable unless dropped.
+      // US-053 AC-7: the start and end records are the wrapper's first and
+      // last lines, so they read the pages the region is really on. Outside
+      // the wrapper (0.26.0) the start record stayed behind when the block
+      // moved and the end record was pushed onto the next page after a full
+      // one, and their own lines took space — a false KEEP_TOO_LONG (measured
+      // at G4 #232, 2026-12-08: region on p. 3, records p. 2 and p. 4).
+      // The end record also says whether it lies below the page's bottom
+      // margin (`o2t-keep-over`): a region taller than a page runs over the
+      // page foot on one page, so its pages alone would not show it.
+      const end = `#context [#metadata((line: ${line}, spread: ${spread}, page: here().page(), over: o2t-keep-over())) <o2t-keep-end>]`;
+      const body = `${rec('o2t-keep-start')}\n${inner}\n${end}`;
       const wrap = outer.facingPages
-        ? `#block(width: 100%)[\n${inner}\n]`
-        : `#block(breakable: o2t-keep-dropped.contains(${line}), width: 100%)[\n${inner}\n]`;
+        ? `#block(width: 100%)[\n${body}\n]`
+        : `#block(breakable: o2t-keep-dropped.contains(${line}), width: 100%)[\n${body}\n]`;
       const brk = outer.facingPages ? keepBreakBeforeLine(line) : '';
       return {
-        text: [brk, rec('o2t-keep-start'), wrap, rec('o2t-keep-end')]
-          .filter((part) => part !== '')
-          .join('\n'),
+        text: [brk, wrap].filter((part) => part !== '').join('\n'),
         kind: 'other',
       };
     }
@@ -1483,6 +1504,8 @@ function renderPieces(
 interface TopLines {
   before: (string | undefined)[];
   end: string | null;
+  /** US-053 AC-8: lines of headings in a keep region whose break was dropped. */
+  dropped: number[];
 }
 
 /**
@@ -1498,11 +1521,16 @@ interface TopLines {
  * (AC-4). The first block of the body is no exception (decision 1). Called
  * only for the top level of the body: a break in a container cannot compile.
  */
-function topLines(blocks: readonly BlockNode[], env: BlockEnv): TopLines {
+function topLines(
+  blocks: readonly BlockNode[],
+  env: BlockEnv,
+  inKeep: ReadonlySet<BlockNode> = new Set(),
+): TopLines {
   const before: (string | undefined)[] = blocks.map(() => undefined);
+  const dropped: number[] = [];
   const {breaks, book} = env;
   if (breaks !== undefined) {
-    const breaking = (block: BlockNode | undefined): number | null =>
+    const breakDepth = (block: BlockNode | undefined): number | null =>
       block?.kind === 'heading' &&
       !env.glossary.roles.has(block) &&
       !env.hidden.has(block) &&
@@ -1515,6 +1543,22 @@ function topLines(blocks: readonly BlockNode[], env: BlockEnv): TopLines {
       env.headings.byNode.has(block)
         ? block.depth
         : null;
+    // US-053 AC-8: a heading inside a keep region never breaks; when it
+    // would (a level rule or a note rule), the break is reported dropped.
+    const breaking = (block: BlockNode | undefined): number | null => {
+      const depth = breakDepth(block);
+      if (depth === null || block === undefined || !inKeep.has(block)) {
+        return depth;
+      }
+      const rules = [
+        ...(breaks.noteRules?.get(block) ?? []),
+        ruleOf(breaks.rules, depth),
+      ];
+      if (breakLines(mergeRules(rules), breaks.facingPages) !== null) {
+        dropped.push(block.line);
+      }
+      return null;
+    };
     let i = 0;
     while (i < blocks.length) {
       const first = breaking(blocks[i]);
@@ -1552,7 +1596,7 @@ function topLines(blocks: readonly BlockNode[], env: BlockEnv): TopLines {
       before[i] = known === undefined ? lines : `${lines}\n${known}`;
     });
   }
-  return {before, end: book?.end ?? null};
+  return {before, end: book?.end ?? null, dropped};
 }
 
 /** A line that breaks the page (`breaks.ts` is its only writer). */

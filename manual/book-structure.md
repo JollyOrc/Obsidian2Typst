@@ -71,35 +71,77 @@ typst-break: right
 
 ## Keep-together (`%% keep %%`)
 
-An Obsidian comment marker keeps a passage together on one page — or on one
-spread when the preset has facing pages on. The markers are never printed.
+A kept passage stays together on one page — or on one spread when the preset
+has facing pages on. There are four ways to mark one; the marks are never
+printed.
+
+**Marker lines.** Write `%% keep %%` and `%% /keep %%` each on a line of its
+own. A marker line may follow a picture, a paragraph, a list, a table or a
+callout directly, without a blank line:
 
 ```markdown
+![](Assets/map.png)
 %% keep %%
-A skill text and its illustrated example stay together.
+#### Sample Failures
+| Roll | Result |
+|---|---|
+| 2 | Fizzle |
 %% /keep %%
 ```
 
-On a heading line, the marker keeps the heading and everything up to the next
-heading of the same or higher level (sub-headings included):
+**A heading marker.** On a heading line, the marker keeps the heading itself
+and everything up to the next heading of the same or higher level
+(sub-headings included). The heading moves with its passage:
 
 ```markdown
 ## A section %% keep %%
 Everything under this heading stays together.
 ```
 
+**The note's property.** `typst-keep: true` in a note's properties keeps its
+section. Exported directly, the note keeps its first heading's section. In a
+book compiled by the Vault Compiler (0.29.0 or later), the compiler writes an
+empty `o2t-keep` block before the note's heading, which keeps that heading's
+section (the reading view shows it as a small grey "keep together" line):
+
+````markdown
+```o2t-keep
+```
+
+### Sample Skill
+````
+
+Any value other than `true` or `false` stops the export: `the property
+typst-keep must be true or false`.
+
+**A callout type.** `keep: true` in a callout style of the preset keeps every
+box of that type — see [Keeping a box together](callouts.md#keeping-a-box-together).
+
 Rules:
 
 - Without facing pages, a kept passage moves to the next page as one piece.
-- With `facingPages: true`, it may flow from a left page onto the right page of
-  one spread; it never crosses a spread boundary. A passage that starts near
-  the end of a right page is moved to the next spread.
+- With `facingPages: true`, a passage may flow from a left page onto the right
+  page of one spread (pages 2–3, 4–5, …; page 1 is a right page on its own).
+  One that would cross into the next spread starts on the next left page
+  instead.
+- After each move the plugin compiles again, because a moved passage can push
+  a later one across a page; it stops when nothing new crosses, after at most
+  5 extra compiles. A passage still not placed then warns `KEEP_NOT_SETTLED`
+  and may be split.
 - A passage taller than one page (or one spread) cannot be kept: the export
-  warns `KEEP_TOO_LONG` at the opening marker's line and the passage breaks
-  normally.
-- A marker inside a quote, callout or list is not read (`KEEP_IN_CONTAINER`); a
-  nested marker is ignored (`KEEP_NESTED`); an unclosed opener runs to the end
-  of the note (`KEEP_UNCLOSED`).
+  warns `KEEP_TOO_LONG` at its first line and the passage breaks normally.
+- Only marks at the top level of the note count. A marker or `o2t-keep` block
+  inside a list, quote or callout is not read (`KEEP_IN_CONTAINER`); a marker
+  in the middle of a line of text is not read (`KEEP_NOT_ALONE`). A callout of
+  a kept type inside a list, quote, callout or creature entry is not kept.
+- Kept passages do not nest: inside a kept passage another mark is ignored
+  (`KEEP_NESTED`) and the outer passage is kept whole. A heading marker on a
+  heading of the same or higher level ends the passage above and starts a new
+  one.
+- A page break cannot happen inside a kept passage: the break rule of a
+  heading inside it is dropped (`KEEP_BREAK_DROPPED`). A passage that holds a
+  creature entry is not kept (same warning).
+- An unclosed `%% keep %%` runs to the end of the note (`KEEP_UNCLOSED`).
 
 ## Colophon and back notes
 

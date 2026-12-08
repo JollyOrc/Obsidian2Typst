@@ -107,10 +107,16 @@ fixed by the story that owns the code.
 | `BREAK_RULE_INVALID` | US-051 AC-4 | `The o2t-break block says "spread", which is not page, right or left; the block is dropped` (at the block's line) | active |
 | `BREAK_NO_HEADING` | US-051 AC-5 | `An o2t-break block with no heading after it; the block is dropped` (at the block's line) | active |
 | `BREAK_IN_CONTAINER` | US-051 AC-6 | `o2t-break block inside a quote or callout; not read and not printed` (at the block's line) | active |
-| `KEEP_NESTED` | US-052 AC-6 | `A %% keep %% marker inside another keep region is ignored` (at the marker's line) | active |
-| `KEEP_IN_CONTAINER` | US-052 AC-7 | `%% keep %% inside a quote or callout; not read and not printed` (at the marker's line) | active |
+| `KEEP_NESTED` | US-052 AC-6, US-053 AC-6 | `A %% keep %% marker inside another keep region is ignored` (at the marker's line) | active |
+| `KEEP_IN_CONTAINER` | US-052 AC-7, US-053 AC-4 | `%% keep %% inside a list, quote or callout; not read and not printed` (at the marker's line) | active |
 | `KEEP_UNCLOSED` | US-052 AC-8 | opener: `A %% keep %% marker with no %% /keep %% before the end of the note; the keep region runs to the end`; stray closer: `A %% /keep %% marker with no open keep region; the marker is dropped` | active |
-| `KEEP_TOO_LONG` | US-052 AC-5 | `The keep-together region from line <N> runs over one page (or spread); the keep rule is dropped` (at the opening marker's line; read after the compile, #227) | active |
+| `KEEP_TOO_LONG` | US-052 AC-5, US-053 AC-7 | `The keep-together region from line <N> runs over one page (or spread); the keep rule is dropped` (at the opening marker's line; read after the compile, #227) | active |
+| `KEEP_NOT_ALONE` | US-053 AC-3 | `A %% keep %% marker must stand on its own line; not read and not printed` (at the marker's line) | active |
+| `KEEP_NOT_SETTLED` | US-053 AC-7 | `The keep-together region from line <N> could not be placed within 5 passes; it may be split` (read after the compile) | active |
+| `KEEP_RECOMPILE_FAILED` | US-053 AC-7 | `A keep-together re-compile failed; the previous result is kept. Typst says: <message>` (read after the compile) | active |
+| `KEEP_BREAK_DROPPED` | US-053 AC-8 | `A page break inside a keep-together region is dropped` (at the heading's line); `A creature entry inside a keep-together region; the keep rule is dropped` (at the opener's line) | active |
+| `KEEP_BLOCK_INVALID` | US-053 AC-10 | `The o2t-keep block must be empty; the block is dropped` (at the block's first line) | active |
+| `KEEP_NO_HEADING` | US-053 AC-10 | `An o2t-keep block with no heading after it; the block is dropped` (at the block's line) | active |
 
 Not used (decided): `HEADING_DUPLICATE` (repeated titles are numbered silently,
 US-002 AC-3) and `LINK_LOCAL_FILE` (links to local files get a footnote,

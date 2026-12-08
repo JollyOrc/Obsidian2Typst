@@ -1,6 +1,7 @@
 // US-045 AC-1, AC-6: a note names its preset in the top-level property
 // `typst-preset`. US-051 AC-7: a note sets its section break in the top-level
-// property `typst-break`. Pure core: no Obsidian, Node, or I/O imports. The
+// property `typst-break`. US-053 AC-11: a note keeps its section together
+// with the top-level property `typst-keep`. Pure core: no Obsidian, Node, or I/O imports. The
 // keys are read from the YAML between a note's `---` lines (the split `parse`
 // makes, SCAR-034); names compare as the preset list compares them
 // (`nameKey`, SCAR-017).
@@ -13,6 +14,9 @@ export const NOTE_PRESET_KEY = 'typst-preset';
 
 /** US-051 AC-7: the property a note sets its section break in. */
 export const NOTE_BREAK_KEY = 'typst-break';
+
+/** US-053 AC-11: the property a note asks to keep its section together in. */
+export const NOTE_KEEP_KEY = 'typst-keep';
 
 /** US-045 AC-6: the chooser line that removes the property. */
 export const ACTIVE_PRESET_CHOICE = 'Active preset (no property)';
@@ -125,4 +129,36 @@ export function readNoteBreak(frontmatter: string | null): NoteBreakRead {
         kind: 'bad',
         message: `the property ${NOTE_BREAK_KEY} must be page, right or left`,
       };
+}
+
+/** US-053 AC-11: what a note's frontmatter says about `typst-keep`. */
+export type NoteKeepRead =
+  {kind: 'none'} | {kind: 'keep'} | {kind: 'bad'; message: string};
+
+/**
+ * US-053 AC-11: the `typst-keep` key of `frontmatter` (the YAML of a note,
+ * null without one). `true` keeps; `false`, empty (null) or absent is no key;
+ * any other value (a text, a number, a list) is refused. YAML that does not
+ * parse, or is not a mapping, is no key (as `readNoteBreak`).
+ */
+export function readNoteKeep(frontmatter: string | null): NoteKeepRead {
+  if (frontmatter === null) return {kind: 'none'};
+  let data: unknown;
+  try {
+    data = parse(frontmatter);
+  } catch {
+    return {kind: 'none'};
+  }
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+    return {kind: 'none'};
+  }
+  const value = (data as Record<string, unknown>)[NOTE_KEEP_KEY];
+  if (value === undefined || value === null || value === false) {
+    return {kind: 'none'};
+  }
+  if (value === true) return {kind: 'keep'};
+  return {
+    kind: 'bad',
+    message: `the property ${NOTE_KEEP_KEY} must be true or false`,
+  };
 }

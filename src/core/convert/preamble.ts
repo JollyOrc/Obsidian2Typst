@@ -3,7 +3,11 @@
 //
 // Later stories register their rules here with the order numbers reserved in
 // the story (text-and-fonts 40, cover 90), so no other rule moves.
-import {KEEP_BREAK_BEFORE_LINE, KEEP_DROPPED_LINE} from '../compile/settle';
+import {
+  KEEP_BREAK_BEFORE_LINE,
+  KEEP_DROPPED_LINE,
+  KEEP_OVER_DEF,
+} from '../compile/settle';
 import {
   FIT_FLOW_HELPER,
   FIT_HINT_LINES,
@@ -140,7 +144,9 @@ export const PREAMBLE_RULES: readonly PreambleRule[] = [
     id: 'keep-dropped',
     order: 82,
     render: ({keeps}) =>
-      keeps === true ? `${KEEP_DROPPED_LINE}\n${KEEP_BREAK_BEFORE_LINE}` : null,
+      keeps === true
+        ? `${KEEP_DROPPED_LINE}\n${KEEP_BREAK_BEFORE_LINE}\n${KEEP_OVER_DEF}`
+        : null,
   },
   {
     // US-016 AC-11: after the image helper, before the cover; only when the

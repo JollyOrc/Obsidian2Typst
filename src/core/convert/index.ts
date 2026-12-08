@@ -39,6 +39,7 @@ import {
   DEFAULT_TOC,
   MIN_DPI_BUILTIN,
   type BookSettings,
+  type BreakRule,
 } from '../layout/page-setup';
 import {checkGlyphs, emitFonts, resolveFonts} from '../fonts';
 import {
@@ -57,6 +58,9 @@ import {
   scanBreakBlocks,
   attachNoteBreak,
   scanKeepRegions,
+  calloutRegions,
+  findCallout,
+  resolveCalloutKeep,
   scanDetailsBlocks,
   scanEntryBlocks,
 } from '../markers';
@@ -484,7 +488,41 @@ export async function convert(input: ConvertInput): Promise<ConvertResult> {
   // US-052 AC-1 (SCAR-034): the keep markers leave the tree after the break
   // blocks, before any step reads it; the regions are computed here and
   // emitted as unbreakable blocks by the emitter (#226).
-  const keepScan = scanKeepRegions(breakScan.root);
+  // US-053 AC-11: the note's own `typst-keep: true` (read by the plugin)
+  // keeps the note's first top-level heading's section.
+  const keepRead = scanKeepRegions(breakScan.root, {
+    noteKeep: input.noteKeep === true,
+  });
+  // US-053 AC-9: a break rule attached to a heading whose keep marker the
+  // scan took out follows the cleaned heading (SCAR-002: break + keep).
+  if (keepRead.replaced.size > 0 && breakScan.noteRules.size > 0) {
+    const noteRules = new Map<BlockNode, BreakRule[]>();
+    for (const [heading, list] of breakScan.noteRules) {
+      noteRules.set(keepRead.replaced.get(heading) ?? heading, list);
+    }
+    breakScan = {...breakScan, noteRules};
+  }
+  // US-053 AC-8: a region holding a creature entry is not kept (the entry
+  // layout writes its own page breaks).
+  const entryHeads = new Set<BlockNode>(
+    scan.found.map((f) => keepRead.replaced.get(f.heading) ?? f.heading),
+  );
+  const withEntry = keepRead.regions.filter((r) =>
+    r.blocks.some((b) => entryHeads.has(b)),
+  );
+  const keepScan = {
+    ...keepRead,
+    regions: keepRead.regions.filter((r) => !withEntry.includes(r)),
+    warnings: [
+      ...keepRead.warnings,
+      ...withEntry.map((r) => ({
+        code: 'KEEP_BREAK_DROPPED',
+        message:
+          'A creature entry inside a keep-together region; the keep rule is dropped',
+        line: r.openLine,
+      })),
+    ],
+  };
   const reads = scan.found.map((found) =>
     readEntryBlock(found, input.settings.entries),
   );
@@ -612,6 +650,21 @@ export async function convert(input: ConvertInput): Promise<ConvertResult> {
     root,
     entryPlan.entries,
     headingRuleTable(input.settings.headingRules),
+  );
+  // US-053 AC-13: every top-level callout of a kept style is a keep region
+  // (not in an entry body, not inside a region already).
+  const keeps = calloutRegions(
+    root,
+    (block) => {
+      if (block.kind !== 'blockquote') return false;
+      const callout = findCallout(block);
+      return (
+        callout !== null &&
+        resolveCalloutKeep(callout.header.type, input.settings.callouts)
+      );
+    },
+    keepScan.regions,
+    placed.bodies,
   );
   // US-038 AC-3: a details block under a heading that also has an entry
   // block, or under a glossary term, is dropped.
@@ -897,7 +950,7 @@ export async function convert(input: ConvertInput): Promise<ConvertResult> {
     book: pageLines,
     unlistNested: contents !== null,
     fit: imageFit(input.settings, arranged, placed.bodies),
-    keeps: keepScan.regions,
+    keeps,
     facingPages: input.settings.page.facingPages === true,
     statblocks,
     details,
@@ -986,7 +1039,7 @@ export async function convert(input: ConvertInput): Promise<ConvertResult> {
           ? `${ENTRY_MARKS_DEF}\n${ENCOUNTER_HELPER_DEF}`
           : null,
       // US-052 AC-5 (#227): the keep-dropped line when the note has regions.
-      keeps: keepScan.regions.length > 0,
+      keeps: keeps.length > 0,
       // US-031: the entry layout, only when a chapter places an entry.
       entries:
         entryLayout === undefined
@@ -1045,6 +1098,6 @@ export async function convert(input: ConvertInput): Promise<ConvertResult> {
     })),
     ...(ctx.fixedImages.length > 0 ? {images: [...ctx.fixedImages]} : {}),
     ...(sheetTyp === null ? {} : {sheetTyp}),
-    ...(keepScan.regions.length > 0 ? {keepRegions: keepScan.regions} : {}),
+    ...(keeps.length > 0 ? {keepRegions: keeps} : {}),
   };
 }

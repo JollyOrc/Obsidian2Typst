@@ -31,7 +31,13 @@ import {
 import {lineContext} from '../core/convert';
 import {mergeFonts} from '../core/fonts';
 import {isPresetNote} from '../core/presets';
-import {DETAILS_BLOCK_LANG, ENTRY_BLOCK_LANG} from '../core/markers';
+import {
+  BREAK_BLOCK_LANG,
+  DETAILS_BLOCK_LANG,
+  ENTRY_BLOCK_LANG,
+  KEEP_BLOCK_LANG,
+} from '../core/markers';
+import {markerBlockProcessor} from './marker-blocks';
 import {
   createTypstCompiler,
   type TypstCompiler,
@@ -380,6 +386,15 @@ export default class Obsidian2TypstPlugin extends Plugin {
     this.registerMarkdownCodeBlockProcessor(
       DETAILS_BLOCK_LANG,
       (source, el, ctx) => this.detailsProcessor.handler(source, el, {ctx, el}),
+    );
+    // US-053 AC-18: the marker blocks as one muted line in the reading view.
+    this.registerMarkdownCodeBlockProcessor(
+      KEEP_BLOCK_LANG,
+      markerBlockProcessor(KEEP_BLOCK_LANG),
+    );
+    this.registerMarkdownCodeBlockProcessor(
+      BREAK_BLOCK_LANG,
+      markerBlockProcessor(BREAK_BLOCK_LANG),
     );
     this.api = composeApi(
       createEntriesApi(this.entryDeps),

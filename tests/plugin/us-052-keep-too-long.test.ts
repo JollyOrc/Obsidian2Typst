@@ -8,7 +8,8 @@
 // in tests/plugin/us-049-retry-export.test.ts.
 // Source of truth: docs/user-stories/US-052-keep-together.md.
 // Test plan: docs/drafts/US-052-test-plan.md. Red until US-052 is implemented
-// (G2, 2026-12-06).
+// (G2, 2026-12-06). One-entry lists changed to `(3,)` by US-053 AC-7 (G2,
+// 2026-12-08): `(3)` is a Typst integer and the re-compile failed.
 import {describe, expect, it} from 'vitest';
 import type {CompileRequest, CompileResult} from '../../src/core/compile';
 import type {Warning} from '../../src/core/emit';
@@ -109,7 +110,7 @@ describe('US-052 AC-5 too-long keep: warn + re-compile with the keep dropped', (
     await runExport(options(host, compiler, {facingPages: false}));
     expect(sources).toHaveLength(2);
     expect(sources[1]).not.toBe(sources[0]);
-    expect(sources[1]).toContain('#let o2t-keep-dropped = (3)');
+    expect(sources[1]).toContain('#let o2t-keep-dropped = (3,)');
     expect(report(host)).toContain('KEEP_TOO_LONG');
     expect(report(host)).toContain('line 3');
   });
@@ -133,6 +134,6 @@ describe('US-052 AC-9 preview parity', () => {
     await runExport(options(host, compiler, {facingPages: false}));
     const written = host.text.get('/out/run1/Rules.typ');
     expect(written).toBe(sources[sources.length - 1]);
-    expect(written).toContain('#let o2t-keep-dropped = (3)');
+    expect(written).toContain('#let o2t-keep-dropped = (3,)');
   });
 });

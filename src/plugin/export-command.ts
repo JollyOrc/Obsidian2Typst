@@ -61,6 +61,7 @@ export type CommandStatus =
   | 'invalid-preset'
   | 'note-preset'
   | 'note-break'
+  | 'note-keep'
   | 'cancelled';
 
 export interface ExportCommandDeps {
