@@ -1,8 +1,8 @@
 # US-053 — Keep-together, reliably: marker fixes, the section note's `typst-keep`, kept callout types (issue #100, story B follow-up)
 
-**Status:** In progress — G4 code complete 2026-12-08 (#229–#233; Vault Compiler #156–#158); G5 pending (M46, book run, releases 0.27.0 / VC 0.29.0)
+**Status:** Done (0.27.0, 2026-12-08; M46 + book run passed on `0.27.0-m46.1` with Vault Compiler `0.29.0-m46.1`)
 **Introduced:** 0.27.0
-**Implemented:** —
+**Implemented:** 0.27.0 (#229–#233, release prep pending the owner's word)
 **Amends:** US-052 (keep-together; AC-2, AC-4, AC-5, AC-6, AC-7 corrected — see "What changes in US-052")
 **Extends:** US-051 (the `o2t-break` block pattern), US-016 (callout styles in presets)
 **Partner:** Obsidian Vault Compiler US-9.9 writes the `o2t-keep` block of every note with `typst-keep: true` into the compiled note. VC 0.29.0 needs O2T 0.27.0: O2T 0.26.0 prints the block as an empty code block (measured 2026-12-08).
