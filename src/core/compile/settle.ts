@@ -579,8 +579,12 @@ export function keepPass(
   };
 }
 
-/** US-053 AC-7: the most re-compiles the keep passes make (G0: 3 at N = 10…200). */
-export const KEEP_PASS_LIMIT = 5;
+/**
+ * US-053 AC-7, AC-7b: the most re-compiles the keep passes make (G0: 3 at
+ * N = 10…200; 5 until 0.27.1 — the book needs 7 once unneeded breaks are
+ * taken out one per stretch, measured 2026-12-08, #235).
+ */
+export const KEEP_PASS_LIMIT = 10;
 
 /** US-053 AC-7: a region still newly crossing after the last pass. */
 export function keepNotSettledWarning(line: number): Warning {

@@ -1,6 +1,7 @@
 // US-053 AC-7, AC-16 — the plugin side of keep-together, reliably: spreads
 // counted as floor(p / 2) (odd pages are right-hand pages), the forced break
-// to the next left page, passes until no region newly crosses (at most 5),
+// to the next left page, passes until no region newly crosses (at most 10;
+// 5 until the AC-7b amendment, #235),
 // too long inside the loop, KEEP_NOT_SETTLED after the cap, one-entry line
 // lists as valid Typst arrays, a failed re-compile warned; preview parity
 // (the written .typ is the final pass). Fake host and scripted compiler as in
@@ -160,20 +161,21 @@ describe('US-053 AC-7 passes until nothing newly crosses', () => {
     expect(report(host)).not.toContain('KEEP_NOT_SETTLED');
   });
 
-  it('US-053 AC-7: still newly crossing after 5 passes → KEEP_NOT_SETTLED at the opener line; 6 compiles at most', async () => {
+  it('US-053 AC-7: still newly crossing after 10 passes → KEEP_NOT_SETTLED at the opener line; 11 compiles', async () => {
     const host = new FakeHost();
-    // Every compile moves a new region across a spread boundary.
-    const script: Scripted[] = Array.from({length: 10}, (_, i) => ({
+    // Every compile moves a new region across a spread boundary. (Limit 5 →
+    // 10 by the AC-7b amendment, #235: was ≤ 6 compiles, "within 5 passes".)
+    const script: Scripted[] = Array.from({length: 15}, (_, i) => ({
       keepSpans: Array.from({length: i + 1}, (_, j) =>
         j === i ? span(10 + j, 3, 4) : span(10 + j, 4, 5),
       ),
     }));
     const {compiler, sources} = scripted(script);
     await runExport(options(host, compiler, true));
-    expect(sources.length).toBeLessThanOrEqual(6);
+    expect(sources).toHaveLength(11);
     expect(report(host)).toContain('KEEP_NOT_SETTLED');
     expect(report(host)).toContain(
-      'could not be placed within 5 passes; it may be split',
+      'could not be placed within 10 passes; it may be split',
     );
   });
 
@@ -321,14 +323,15 @@ describe('US-053 AC-7b a break that is no longer needed is taken out', () => {
 
   it('US-053 AC-7b: an unneeded break still in place after the last pass stays without a warning; KEEP_NOT_SETTLED names only the newly crossing regions', async () => {
     const host = new FakeHost();
-    // Region 5's break is needed in passes 1–4 and unneeded only in the
-    // records of the last compile; every compile moves a new region (lines
-    // 20, 21, …) across a spread boundary.
-    const script: Scripted[] = Array.from({length: 10}, (_, i) => ({
+    // Region 5's break is needed in passes 1–9 and unneeded only in the
+    // records of the last compile (the 11th; limit 10 since the AC-7b
+    // amendment); every compile moves a new region (lines 20, 21, …) across
+    // a spread boundary.
+    const script: Scripted[] = Array.from({length: 15}, (_, i) => ({
       keepSpans: [
         i === 0
           ? placed(5, 3, 300, 4, 200)
-          : i >= 5
+          : i >= 10
             ? placed(5, 6, TOP, 6, 200, {page: 4, y: 300})
             : placed(5, 4, TOP, 4, 300, {page: 3, y: 500}),
         ...Array.from({length: i + 1}, (_, j) =>
@@ -340,7 +343,7 @@ describe('US-053 AC-7b a break that is no longer needed is taken out', () => {
     }));
     const {compiler, sources} = scripted(script);
     await runExport(options(host, compiler, true));
-    expect(sources.length).toBeLessThanOrEqual(6);
+    expect(sources).toHaveLength(11);
     expect(sources[sources.length - 1]).toMatch(
       /#let o2t-keep-break-before = \(5, /,
     );

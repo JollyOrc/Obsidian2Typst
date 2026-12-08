@@ -128,7 +128,7 @@ Rules:
   a later one across a page — or make a later move unnecessary: a passage
   that now fits its spread without its move is put back, so no right-hand
   page stays empty before it. It stops when nothing changes, after at most
-  5 extra compiles. A passage still not placed then warns `KEEP_NOT_SETTLED`
+  10 extra compiles. A passage still not placed then warns `KEEP_NOT_SETTLED`
   and may be split.
 - A passage taller than one page (or one spread) cannot be kept: the export
   warns `KEEP_TOO_LONG` at its first line and the passage breaks normally.
