@@ -379,6 +379,24 @@ function sizeOf(part: string): Size | null | 'ignored' {
     : 'ignored';
 }
 
+/**
+ * US-003 AC-1b: a standard image's alt text as its caption (the part before
+ * the first pipe, trimmed) and the parts after it. Amended 2026-12-08 (#234):
+ * an alt text without a pipe that is a size (`![500](…)`, as Obsidian reads
+ * it and as the Vault Compiler writes a sized embed) is the size, not a
+ * caption; a zero size is then ignored (AC-2c). The one place that splits a
+ * standard image's alt text (SCAR-017): the caption here, the entry
+ * illustration's credit (US-048).
+ */
+export function altPieces(alt: string): {caption: string; parts: string[]} {
+  const pieces = alt.split('|');
+  const first = (pieces[0] ?? '').trim();
+  if (pieces.length === 1 && sizeOf(first) !== null) {
+    return {caption: '', parts: [first]};
+  }
+  return {caption: first, parts: pieces.slice(1)};
+}
+
 /** Pixels to points (1 px = 0.75 pt), without trailing zeros. */
 const points = (pixels: number): string =>
   `${Number((pixels * 0.75).toFixed(4))}pt`;
@@ -509,9 +527,7 @@ export function emitImage(
   let parts: string[];
   if (node.kind === 'image') {
     target = decode(node.src);
-    const pieces = node.alt.split('|');
-    caption = (pieces[0] ?? '').trim();
-    parts = pieces.slice(1);
+    ({caption, parts} = altPieces(node.alt));
   } else {
     target = node.file;
     caption = '';

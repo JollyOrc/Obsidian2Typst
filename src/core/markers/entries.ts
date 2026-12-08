@@ -6,7 +6,7 @@
 // is docs/technical/entry-block.md.
 import {isMap, parseDocument} from 'yaml';
 import {parseInline, visibleText} from '../parse';
-import {parseImagePieces} from '../emit/image';
+import {altPieces, parseImagePieces} from '../emit/image';
 import {headingRuleKey, type HeadingRule} from './heading-rules';
 import type {
   BlockNode,
@@ -524,10 +524,12 @@ export function illustrationOf(
   // US-048 #213/#215 (AC-8, AC-10): the recognized `min N%` / `kind <name>`
   // pieces leave the credit, as they leave the caption in every context.
   if (image.kind === 'image') {
-    const parts = image.alt.split('|');
-    const credit = [parts[0] ?? '', ...parseImagePieces(parts.slice(1)).rest]
-      .join('|')
-      .trim();
+    // US-003 AC-1b amendment (#234): a size-only alt text is no credit.
+    const {caption, parts} = altPieces(image.alt);
+    const credit =
+      caption === ''
+        ? ''
+        : [caption, ...parseImagePieces(parts).rest].join('|').trim();
     return {node: {...image, line}, credit: credit === '' ? null : credit};
   }
   const credit =

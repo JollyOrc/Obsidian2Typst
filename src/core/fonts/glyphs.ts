@@ -58,7 +58,11 @@ class Collector {
 
 /** The text that an image shows as its caption (as `emitImage` reads it). */
 function captionOf(node: InlineNode): string | null {
-  if (node.kind === 'image') return (node.alt.split('|')[0] ?? '').trim();
+  if (node.kind === 'image') {
+    // US-003 AC-1b amendment (#234): a size-only alt text is no caption.
+    const caption = (node.alt.split('|')[0] ?? '').trim();
+    return !node.alt.includes('|') && IMAGE_SIZE.test(caption) ? null : caption;
+  }
   if (node.kind === 'embed' && IMAGE_FILE.test(node.file)) {
     for (const part of (node.alias ?? '').split('|')) {
       const text = part.trim();

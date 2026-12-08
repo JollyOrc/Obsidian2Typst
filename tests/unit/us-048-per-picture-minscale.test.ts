@@ -409,6 +409,13 @@ describe('US-048 AC-8 seam (#213): the entry illustration carries its effective 
     );
   });
 
+  // US-003 AC-1b amendment 2026-12-08 (#234): a size-only alt text (as the
+  // Vault Compiler writes a sized embed) is no credit, as an embed's size is not.
+  it('markdown form with a size-only alt text: no credit (US-003 AC-1b amendment)', async () => {
+    const {typ} = await runEntries(chapter('![500](assets/map.png)'), over);
+    expect(imgDict(typ)).toContain('credit: none');
+  });
+
   it('no pieces: the preset entries.image.minScale 70, minOf run', async () => {
     const {typ} = await runEntries(chapter('![[map.png]]'), over);
     expect(imgDict(typ)).toContain('min: 70, kind: none, minOf: "run"');

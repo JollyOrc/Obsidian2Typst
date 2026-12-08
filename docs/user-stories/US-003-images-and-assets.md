@@ -48,7 +48,7 @@ copied next to it,
   typ: #image("assets/crypt.png", width: 225pt)
   ```
   47 of the 64 images of the real file have no alt text and get no caption.
-  **Amended 2026-12-08 (size-only alt text, owner's decision):** an alt text
+  **Amended 2026-12-08 (size-only alt text, owner's decision; ticket #234):** an alt text
   without a pipe that is a size by AC-2c (`N` or `NxM`, trimmed) is the size,
   not a caption, as in Obsidian (its help shows `![250](url)` as width 250). A
   zero size is ignored (no size, no caption, AC-2c). Any other alt text
