@@ -101,6 +101,62 @@ describe('US-003 AC-1b pipe in the alt text', () => {
   });
 });
 
+// US-003 AC-1b amendment 2026-12-08 (size-only alt text, as Obsidian reads
+// `![250](url)`): red until the fix (G2, 2026-12-08); the pipe and non-size
+// cases are guards, green today and staying green.
+describe('US-003 AC-1b amendment: a size-only alt text is the size', () => {
+  it('US-003 AC-1b (amended): ![500](…) is width 500 px = 375pt, no caption', () => {
+    expect(typ2('![500](assets/crypt.png)')).toBe(
+      '#image("assets/crypt.png", width: 375pt)',
+    );
+  });
+
+  it('US-003 AC-1b (amended): ![300x200](…) is width and height, no caption', () => {
+    expect(typ2('![300x200](assets/crypt.png)')).toBe(
+      '#image("assets/crypt.png", width: 225pt, height: 150pt)',
+    );
+  });
+
+  it('US-003 AC-1b (amended): blanks around the size are trimmed', () => {
+    expect(typ2('![ 500 ](assets/crypt.png)')).toBe(
+      '#image("assets/crypt.png", width: 375pt)',
+    );
+  });
+
+  it('US-003 AC-1b (amended): a zero size is ignored: no size, no caption (AC-2c)', () => {
+    expect(typ2('![0](assets/crypt.png)')).toBe(
+      '#fit-image("assets/crypt.png")',
+    );
+    expect(typ2('![300x0](assets/crypt.png)')).toBe(
+      '#fit-image("assets/crypt.png")',
+    );
+  });
+
+  it('US-003 AC-1b (amended): in a callout, as in the book', () => {
+    const typ = typ2('> [!example]\n> ![500](assets/map.png)\n> After.');
+    expect(typ).toContain('#image("assets/map.png", width: 375pt)');
+    expect(typ).not.toContain('caption: [500]');
+  });
+
+  it('US-003 AC-1b (guard): a number caption with a pipe stays a caption', () => {
+    expect(typ2('![2024|300](assets/crypt.png)')).toBe(
+      '#figure(image("assets/crypt.png", width: 225pt), caption: [2024], numbering: none)',
+    );
+  });
+
+  it('US-003 AC-1b (guard): alt text that is not a size stays the caption', () => {
+    expect(typ2('![500 px](assets/crypt.png)')).toBe(
+      fig('assets/crypt.png', '500 px'),
+    );
+    expect(typ2('![300.5](assets/crypt.png)')).toBe(
+      fig('assets/crypt.png', '300.5'),
+    );
+    expect(typ2('![x500](assets/crypt.png)')).toBe(
+      fig('assets/crypt.png', 'x500'),
+    );
+  });
+});
+
 describe('US-003 AC-1c images in a paragraph with other content', () => {
   const FIT = '#fit-image("assets/a.png")';
 
