@@ -235,3 +235,117 @@ describe('US-053 AC-16 preview parity', () => {
     );
   });
 });
+
+// US-053 AC-7b (amendment 2026-12-08, #235): a break that an earlier change
+// made unneeded is taken out in a later pass; a region that then crosses
+// again gets its break back for good; an unneeded break left at the pass
+// limit gives no warning (owner, 2026-12-08). Red until #235 (G2).
+describe('US-053 AC-7b a break that is no longer needed is taken out', () => {
+  const TOP = 65.2;
+  const BOTTOM = 532.91;
+  type Placed = Span & {
+    startY: number;
+    endY: number;
+    pre?: {page: number; y: number; em: number; top: number; bottom: number};
+  };
+  const placed = (
+    line: number,
+    start: number,
+    startY: number,
+    end: number,
+    endY: number,
+    pre?: {page: number; y: number},
+  ): Placed => ({
+    line,
+    spread: true,
+    start,
+    end,
+    startY,
+    endY,
+    ...(pre === undefined
+      ? {}
+      : {pre: {...pre, em: 10, top: TOP, bottom: BOTTOM}}),
+  });
+
+  it('US-053 AC-7b: the book in miniature — both regions cross, both get breaks; the second break is unneeded after the first → taken out; 3 compiles, no warning', async () => {
+    const host = new FakeHost();
+    const {compiler, sources} = scripted([
+      // pass 0: both cross (3→4 and 5→6)
+      {keepSpans: [placed(5, 3, 300, 4, 200), placed(9, 5, 400, 6, 100)]},
+      // breaks (5, 9): region 5 on 4→5; region 9 pushed to p. 6 while the
+      // text before it ends on the left page 4 with room to spare
+      {
+        keepSpans: [
+          placed(5, 4, TOP, 5, 150, {page: 3, y: 300}),
+          placed(9, 6, TOP, 6, 200, {page: 4, y: 300}),
+        ],
+      },
+      // break (5,): region 9 runs 4 → 5, one spread
+      {
+        keepSpans: [
+          placed(5, 4, TOP, 5, 150, {page: 3, y: 300}),
+          placed(9, 4, 312, 5, 100, {page: 4, y: 312}),
+        ],
+      },
+    ]);
+    await runExport(options(host, compiler, true));
+    expect(sources).toHaveLength(3);
+    expect(sources[1]).toContain('#let o2t-keep-break-before = (5, 9)');
+    expect(sources[2]).toContain('#let o2t-keep-break-before = (5,)');
+    expect(report(host)).not.toContain('KEEP_');
+    expect(host.text.get('/out/run1/Rules.typ')).toBe(sources[2]);
+  });
+
+  it('US-053 AC-7b pinning: a taken-out break whose region crosses again comes back and stays; 4 compiles, no warning', async () => {
+    const host = new FakeHost();
+    const unneeded9 = placed(9, 6, TOP, 6, 200, {page: 4, y: 300});
+    const {compiler, sources} = scripted([
+      {keepSpans: [placed(5, 3, 300, 4, 200), placed(9, 5, 400, 6, 100)]},
+      {keepSpans: [placed(5, 4, TOP, 5, 150, {page: 3, y: 300}), unneeded9]},
+      // the fit test was wrong: without its break region 9 crosses 5 → 6
+      {
+        keepSpans: [
+          placed(5, 4, TOP, 5, 150, {page: 3, y: 300}),
+          placed(9, 5, 400, 6, 100, {page: 5, y: 400}),
+        ],
+      },
+      // break back: the records again say "unneeded" — it stays all the same
+      {keepSpans: [placed(5, 4, TOP, 5, 150, {page: 3, y: 300}), unneeded9]},
+    ]);
+    await runExport(options(host, compiler, true));
+    expect(sources).toHaveLength(4);
+    expect(sources[2]).toContain('#let o2t-keep-break-before = (5,)');
+    expect(sources[3]).toContain('#let o2t-keep-break-before = (5, 9)');
+    expect(report(host)).not.toContain('KEEP_');
+  });
+
+  it('US-053 AC-7b: an unneeded break still in place after the last pass stays without a warning; KEEP_NOT_SETTLED names only the newly crossing regions', async () => {
+    const host = new FakeHost();
+    // Region 5's break is needed in passes 1–4 and unneeded only in the
+    // records of the last compile; every compile moves a new region (lines
+    // 20, 21, …) across a spread boundary.
+    const script: Scripted[] = Array.from({length: 10}, (_, i) => ({
+      keepSpans: [
+        i === 0
+          ? placed(5, 3, 300, 4, 200)
+          : i >= 5
+            ? placed(5, 6, TOP, 6, 200, {page: 4, y: 300})
+            : placed(5, 4, TOP, 4, 300, {page: 3, y: 500}),
+        ...Array.from({length: i + 1}, (_, j) =>
+          j === i
+            ? placed(20 + j, 3, 300, 4, 200)
+            : placed(20 + j, 4, TOP, 5, 200),
+        ),
+      ],
+    }));
+    const {compiler, sources} = scripted(script);
+    await runExport(options(host, compiler, true));
+    expect(sources.length).toBeLessThanOrEqual(6);
+    expect(sources[sources.length - 1]).toMatch(
+      /#let o2t-keep-break-before = \(5, /,
+    );
+    const rep = report(host);
+    expect(rep).toContain('KEEP_NOT_SETTLED');
+    expect(rep).not.toMatch(/\| KEEP_[A-Z_]+ \|[^\n]*\| 5 \|/);
+  });
+});
