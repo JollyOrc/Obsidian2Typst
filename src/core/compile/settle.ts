@@ -304,16 +304,23 @@ export const KEEP_BREAK_BEFORE_LINE = '#let o2t-keep-break-before = ()';
  * US-053 AC-7: true (in context) when the current position is below the
  * page's bottom margin — the end of an unbreakable region taller than the
  * page, which Typst lets run over the page foot on one page. Read by the end
- * record (`over`). The margin is the page's set bottom margin; `auto` or a
- * relative value counts as Typst's default (2.5 / 21 of the shorter side).
+ * record (`over`). The margin is the page's set bottom margin (a relative
+ * length's ratio of the page height; `auto` = Typst's default, 2.5 / 21 of
+ * the shorter side). Also defines `o2t-keep-pos` (AC-7b).
  */
 export const KEEP_OVER_DEF = [
+  // US-053 AC-7b (#235): a margin side as a length. In context Typst gives
+  // a set margin as a relative length (`0% + 59.53pt`, measured 2026-12-08
+  // with 0.14.2), so the `length` test alone read every set margin as
+  // `auto` (0.27.0–0.27.1); a ratio is taken of the page height.
+  '#let o2t-keep-len(v) = if type(v) == length { v } else if type(v) == relative { v.length + v.ratio * page.height } else { calc.min(page.width, page.height) * 2.5 / 21 }',
+  '#let o2t-keep-side(s) = { let m = page.margin; if type(m) == dictionary { m.at(s, default: m.at("y", default: m.at("rest", default: auto))) } else { m } }',
   '#let o2t-keep-over() = {',
-  '  let m = page.margin',
-  '  let b = if type(m) == dictionary { m.at("bottom", default: m.at("y", default: m.at("rest", default: auto))) } else { m }',
-  '  let b = if type(b) == length { b } else { calc.min(page.width, page.height) * 2.5 / 21 }',
-  '  here().position().y > page.height - b + 0.5pt',
+  '  here().position().y > page.height - o2t-keep-len(o2t-keep-side("bottom")) + 0.5pt',
   '}',
+  // US-053 AC-7b (#235): where a record stands (page, y in pt from the page
+  // top), the text size, and the page's text area. Read by the pre record.
+  '#let o2t-keep-pos() = (page: here().page(), y: here().position().y / 1pt, em: text.size.to-absolute() / 1pt, top: o2t-keep-len(o2t-keep-side("top")) / 1pt, bottom: (page.height - o2t-keep-len(o2t-keep-side("bottom"))) / 1pt)',
 ].join('\n');
 
 /**
@@ -340,6 +347,18 @@ export function typstLineArray(lines: readonly number[]): string {
   return `(${lines.map((n) => `${n}`).join(', ')})`;
 }
 
+/** US-053 AC-7b (#235): the pre record — where the text before a region ends. */
+export interface KeepPre {
+  page: number;
+  /** pt from the page top. */
+  y: number;
+  /** The text size in pt. */
+  em: number;
+  /** The text area's top and bottom, pt from the page top. */
+  top: number;
+  bottom: number;
+}
+
 /** US-052 AC-5 (#227): one keep span as the worker sent it. */
 export interface KeepSpan {
   line: number;
@@ -348,6 +367,11 @@ export interface KeepSpan {
   end: number;
   /** US-053 AC-7: the end lies below the page's bottom margin (too tall). */
   over?: boolean;
+  /** US-053 AC-7b: the start and end records' y (pt from the page top). */
+  startY?: number;
+  endY?: number;
+  /** US-053 AC-7b: the pre record (facing pages only). */
+  pre?: KeepPre;
 }
 
 /**
@@ -405,6 +429,154 @@ export function withKeepBreakBefore(
     KEEP_BREAK_BEFORE_LINE,
     () => `#let o2t-keep-break-before = ${typstLineArray(lines)}`,
   );
+}
+
+/**
+ * US-053 AC-7: true when `span` crosses — its end is on another spread
+ * (facing pages, `floor(p / 2)`) or page than its start, or runs over the
+ * page foot.
+ */
+function crossesOf(span: KeepSpan, facingPages: boolean): boolean {
+  const of = (page: number): number =>
+    facingPages ? Math.floor(page / 2) : page;
+  return of(span.end) !== of(span.start) || span.over === true;
+}
+
+/**
+ * US-053 AC-7b (#235): true when the forced break before `span`'s region is
+ * no longer needed — the region sits on a later page than its pre record and
+ * `h + 1.2 em ≤ room`, with `y0 = pre.y + 1.2 em`, `h` read from the start and
+ * end records (one page: `endY − startY`; over pages: the rest of the start
+ * page, the part on the end page and a full text area per page between),
+ * `room = bottom − y0`, plus a full text area when the pre page is a left
+ * (even) page. A span without positions is never unneeded.
+ */
+export function keepBreakUnneeded(span: KeepSpan): boolean {
+  const pre = span.pre;
+  if (
+    pre === undefined ||
+    typeof span.startY !== 'number' ||
+    typeof span.endY !== 'number' ||
+    span.over === true ||
+    span.start <= pre.page
+  ) {
+    return false;
+  }
+  const area = pre.bottom - pre.top;
+  const h =
+    span.start === span.end
+      ? span.endY - span.startY
+      : pre.bottom -
+        span.startY +
+        (span.endY - pre.top) +
+        (span.end - span.start - 1) * area;
+  const y0 = pre.y + 1.2 * pre.em;
+  const room = pre.bottom - y0 + (pre.page % 2 === 0 ? area : 0);
+  return h + 1.2 * pre.em <= room;
+}
+
+/** US-053 AC-7, AC-7b: the keep passes' state between compiles. */
+export interface KeepPassState {
+  /** Regions with a forced break before them. */
+  breaks: number[];
+  /** Regions whose keep rule is dropped (too long). */
+  dropped: number[];
+  /** Regions whose break was ever taken out (AC-7b). */
+  removed: number[];
+  /** Regions whose break came back after a removal; never taken out again. */
+  pinned: number[];
+}
+
+/** US-053 AC-7, AC-7b: what one pass decided, and the state after it. */
+export interface KeepPassResult {
+  state: KeepPassState;
+  /** Too long: crossing with their break (facing) or crossing (facing off). */
+  tooLong: number[];
+  /** Breaks added for regions newly crossing. */
+  added: number[];
+  /** Breaks taken out as unneeded (AC-7b). */
+  taken: number[];
+}
+
+/**
+ * US-053 AC-7, AC-7b (#235): one pass of the keep loop over the spans of a
+ * compile. Facing pages off: a crossing region is too long. Facing pages on,
+ * walked in line order: a crossing region with its break is too long
+ * (dropped, break removed); a crossing region without one gets a break —
+ * all of a pass at once, as in AC-7 (a region whose break was taken out
+ * before gets it back, pinned); an unpinned break whose region passes the
+ * fit test (`keepBreakUnneeded`) is taken out, but only when no other change
+ * lies between the last unchanged break (or the document start) and it: a
+ * forced break starts its region on a left page, so the layout after an
+ * unchanged break does not depend on what comes before it. `given` is not
+ * changed.
+ */
+export function keepPass(
+  spans: readonly unknown[],
+  given: KeepPassState,
+  facingPages: boolean,
+): KeepPassResult {
+  const breaks = new Set(given.breaks);
+  const dropped = new Set(given.dropped);
+  const removed = new Set(given.removed);
+  const pinned = new Set(given.pinned);
+  const tooLong: number[] = [];
+  const added: number[] = [];
+  const taken: number[] = [];
+  const valid = spans
+    .map((x) => x as Partial<KeepSpan>)
+    .filter(
+      (r): r is KeepSpan =>
+        typeof r.line === 'number' &&
+        typeof r.start === 'number' &&
+        typeof r.end === 'number',
+    )
+    .filter((r) => !dropped.has(r.line))
+    .sort((a, b) => a.line - b.line);
+  let clean = true;
+  for (const span of valid) {
+    const line = span.line;
+    const crosses = crossesOf(span, facingPages);
+    if (!facingPages) {
+      if (crosses) {
+        tooLong.push(line);
+        dropped.add(line);
+      }
+      continue;
+    }
+    if (crosses && breaks.has(line)) {
+      tooLong.push(line);
+      dropped.add(line);
+      breaks.delete(line);
+      clean = false;
+    } else if (crosses) {
+      added.push(line);
+      breaks.add(line);
+      if (removed.has(line)) pinned.add(line);
+      clean = false;
+    } else if (breaks.has(line)) {
+      if (clean && !pinned.has(line) && keepBreakUnneeded(span)) {
+        taken.push(line);
+        breaks.delete(line);
+        removed.add(line);
+        clean = false;
+      } else {
+        clean = true;
+      }
+    }
+  }
+  const sorted = (set: Set<number>): number[] => [...set].sort((a, b) => a - b);
+  return {
+    state: {
+      breaks: sorted(breaks),
+      dropped: sorted(dropped),
+      removed: sorted(removed),
+      pinned: sorted(pinned),
+    },
+    tooLong,
+    added,
+    taken,
+  };
 }
 
 /** US-053 AC-7: the most re-compiles the keep passes make (G0: 3 at N = 10…200). */

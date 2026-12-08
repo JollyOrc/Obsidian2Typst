@@ -508,8 +508,14 @@ describe('US-016 AC-11 names the plugin defines (template)', () => {
       'o2t-icon',
       // US-052 AC-5 (#227): the keep region records.
       'o2t-keep-end',
+      // US-053 AC-7b (#235): the pre record's position helper and label,
+      // and the margin readers shared with `o2t-keep-over`.
+      'o2t-keep-len',
       // US-053 AC-7 (#232): the end record's over-the-page-foot check.
       'o2t-keep-over',
+      'o2t-keep-pos',
+      'o2t-keep-pre',
+      'o2t-keep-side',
       'o2t-keep-start',
       'o2t-part',
       'o2t-sb-box',

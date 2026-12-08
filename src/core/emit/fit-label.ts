@@ -20,3 +20,5 @@ export const IMAGE_FACT_LABEL = 'o2t-image';
  */
 export const KEEP_START_LABEL = 'o2t-keep-start';
 export const KEEP_END_LABEL = 'o2t-keep-end';
+/** US-053 AC-7b (#235): the pre record before a region's break line. */
+export const KEEP_PRE_LABEL = 'o2t-keep-pre';

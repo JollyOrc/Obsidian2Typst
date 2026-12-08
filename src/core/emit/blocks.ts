@@ -70,6 +70,7 @@ import {
 } from './breaks';
 import type {BreakRule} from '../layout/page-setup';
 import {ptLength} from './length';
+import {KEEP_PRE_LABEL} from './fit-label';
 import {rawBlock} from './raw';
 import {typstString} from './typst-string';
 import {emitTable} from './table';
@@ -1045,8 +1046,10 @@ function renderPieces(
       // — the outer `[...]` is content, the inner `#metadata(…)` a call, and
       // the label attaches in markup mode. A bare `[...]` would print the call
       // as text; a `{ … }` code block rejects the label (M45, 2nd failure).
+      // US-053 AC-7b (#235): the records carry `y` (pt from the page top)
+      // for the fit test of an unneeded break.
       const rec = (label: string) =>
-        `#context [#metadata((line: ${line}, spread: ${spread}, page: here().page())) <${label}>]`;
+        `#context [#metadata((line: ${line}, spread: ${spread}, page: here().page(), y: here().position().y / 1pt)) <${label}>]`;
       // US-052 AC-4 (#228): on facing pages the region may flow from the
       // left onto the right page of one spread, so the wrapper is breakable
       // and a forced break before it comes from `o2t-keep-break-before`;
@@ -1060,12 +1063,17 @@ function renderPieces(
       // The end record also says whether it lies below the page's bottom
       // margin (`o2t-keep-over`): a region taller than a page runs over the
       // page foot on one page, so its pages alone would not show it.
-      const end = `#context [#metadata((line: ${line}, spread: ${spread}, page: here().page(), over: o2t-keep-over())) <o2t-keep-end>]`;
+      const end = `#context [#metadata((line: ${line}, spread: ${spread}, page: here().page(), y: here().position().y / 1pt, over: o2t-keep-over())) <o2t-keep-end>]`;
       const body = `${rec('o2t-keep-start')}\n${inner}\n${end}`;
       const wrap = outer.facingPages
         ? `#block(width: 100%)[\n${body}\n]`
         : `#block(breakable: o2t-keep-dropped.contains(${line}), width: 100%)[\n${body}\n]`;
-      const brk = outer.facingPages ? keepBreakBeforeLine(line) : '';
+      // US-053 AC-7b (#235): the pre record right before the break line —
+      // where the text before the region ends (measured 2026-12-08: it takes
+      // no space; without a break it reads the region's own start).
+      const brk = outer.facingPages
+        ? `#context [#metadata((line: ${line}, ..o2t-keep-pos())) <${KEEP_PRE_LABEL}>]\n${keepBreakBeforeLine(line)}`
+        : '';
       return {
         text: [brk, wrap].filter((part) => part !== '').join('\n'),
         kind: 'other',

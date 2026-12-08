@@ -184,16 +184,19 @@ function spare(span: Span, top: number, bottom: number): number {
 afterAll(() => disposeBookCompiler());
 
 /**
- * Sweep cases: filler before the tall region, between the regions, and in
- * the short region (the tall region holds 16 filler paragraphs). Explored at
- * G2 (2026-12-08) over 858 books: in this neighbourhood both regions cross in
- * the first compile and the tall region's break alone puts the short one on
- * one spread (lead 9 and 12, mid 12) — the stale break of the 0.27.1 book.
+ * Sweep cases: filler before the tall region, filler paragraphs in it, and
+ * filler in a plain section between the two regions (`### Between`: a
+ * heading-marked region runs to the next heading of its level, so filler
+ * without it would belong to the tall region — the G2 sweep's flaw, found at
+ * G4). Explored at G4 (2026-12-08): in 21 of these 76 books both regions
+ * cross in the first compile and the tall region's break alone puts the
+ * short one on one spread, while both breaks push it two pages on and leave
+ * a right-hand page empty — the 0.27.1 defect.
  */
 const CASES: [number, number, number][] = [];
-for (let lead = 6; lead <= 14; lead++) {
-  for (const mid of [9, 12, 15]) {
-    for (const short of [4, 8]) CASES.push([lead, mid, short]);
+for (const lead of [2, 6]) {
+  for (const tall of [16, 22]) {
+    for (let mid = 8; mid <= 26; mid++) CASES.push([lead, tall, mid]);
   }
 }
 
@@ -223,22 +226,23 @@ describe('US-053 AC-7b against the real compiler', {timeout: 600_000}, () => {
     expect(span.endY).toBeGreaterThan(span.startY);
   });
 
-  it('US-053 AC-7b: a tall region then a short one, swept over 54 books — every region on one spread or warned, and no final break that is unneeded by more than the fit test’s margin', async () => {
+  it('US-053 AC-7b: a tall region then a short one, swept over 76 books — every region on one spread or warned, and no final break that is unneeded by more than the fit test’s margin', async () => {
     const problems: string[] = [];
     let breaksSeen = 0;
-    for (const [lead, mid, short] of CASES) {
-      const k = `${lead}/${mid}/${short}`;
+    for (const [lead, tall, mid] of CASES) {
+      const k = `${lead}/${tall}/${mid}`;
       const source = [
         '# Book',
         filler(lead, 'Lead'),
         `### Tall Skill %% keep %%`,
         `TallStart.`,
-        filler(16, 'Tall'),
+        filler(tall, 'Tall'),
         `TallEnd.`,
+        '### Between',
         filler(mid, 'Mid'),
         `### Short Skill %% keep %%`,
         `ShortStart.`,
-        filler(short, 'Short'),
+        filler(4, 'Short'),
         `ShortEnd.`,
         '### After',
         filler(3, 'Tail'),
@@ -264,6 +268,12 @@ describe('US-053 AC-7b against the real compiler', {timeout: 600_000}, () => {
           (s) => s.line === line,
         );
         if (alone === undefined) continue;
+        // A break that moves nothing — the region starts on the same page
+        // with and without it, because the text before already fills the
+        // right-hand page — leaves no page empty, which is what AC-7b is
+        // about (G4 #235: all 12 G2 reports were of this kind — the regions start on p. 4 with and without the break).
+        const kept = final.find((s) => s.line === line);
+        if (kept !== undefined && kept.start === alone.start) continue;
         const crosses =
           spreadOf(alone.start) !== spreadOf(alone.end) || alone.over === true;
         if (!crosses && typeof alone.endY !== 'number') {

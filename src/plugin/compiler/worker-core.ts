@@ -13,6 +13,7 @@ import {
   FIT_DECISION_LABEL,
   IMAGE_FACT_LABEL,
   KEEP_END_LABEL,
+  KEEP_PRE_LABEL,
   KEEP_START_LABEL,
 } from '../../core/emit/fit-label';
 import type {FaceInfo} from '../../core/fonts';
@@ -199,16 +200,63 @@ export async function readLayoutFacts(
           // start spread (computed by the export, which knows facing pages).
           const starts = await queryList(world, KEEP_START_LABEL);
           const ends = await queryList(world, KEEP_END_LABEL);
+          // US-053 AC-7b (#235): the pre records (facing pages only); a
+          // failed or empty query leaves the spans without them.
+          let pres: unknown[] = [];
+          try {
+            pres = (await queryList(world, KEEP_PRE_LABEL)) ?? [];
+          } catch {
+            // no pre records: no break is taken out (AC-7b), AC-7 as before
+          }
           if (starts !== null && ends !== null) {
-            const endByLine = new Map<number, {page: number; over: boolean}>();
+            const num = (v: unknown): v is number =>
+              typeof v === 'number' && Number.isFinite(v);
+            const endByLine = new Map<
+              number,
+              {page: number; over: boolean; y?: number}
+            >();
             for (const e of ends) {
-              const r = e as {line?: number; page?: number; over?: boolean};
+              const r = e as {
+                line?: number;
+                page?: number;
+                over?: boolean;
+                y?: unknown;
+              };
               if (typeof r.line === 'number' && typeof r.page === 'number')
-                endByLine.set(r.line, {page: r.page, over: r.over === true});
+                endByLine.set(r.line, {
+                  page: r.page,
+                  over: r.over === true,
+                  ...(num(r.y) ? {y: r.y} : {}),
+                });
+            }
+            const preByLine = new Map<number, unknown>();
+            for (const p of pres) {
+              const r = p as Record<string, unknown>;
+              if (
+                num(r.line) &&
+                num(r.page) &&
+                num(r.y) &&
+                num(r.em) &&
+                num(r.top) &&
+                num(r.bottom)
+              ) {
+                preByLine.set(r.line, {
+                  page: r.page,
+                  y: r.y,
+                  em: r.em,
+                  top: r.top,
+                  bottom: r.bottom,
+                });
+              }
             }
             const spans: unknown[] = [];
             for (const st of starts) {
-              const r = st as {line?: number; spread?: boolean; page?: number};
+              const r = st as {
+                line?: number;
+                spread?: boolean;
+                page?: number;
+                y?: unknown;
+              };
               const end =
                 typeof r.line === 'number' ? endByLine.get(r.line) : undefined;
               if (
@@ -216,6 +264,7 @@ export async function readLayoutFacts(
                 typeof r.page === 'number' &&
                 end !== undefined
               ) {
+                const pre = preByLine.get(r.line);
                 spans.push({
                   line: r.line,
                   spread: r.spread === true,
@@ -223,6 +272,10 @@ export async function readLayoutFacts(
                   end: end.page,
                   // US-053 AC-7: the end below the page's bottom margin.
                   ...(end.over ? {over: true} : {}),
+                  // US-053 AC-7b: positions for the fit test.
+                  ...(num(r.y) ? {startY: r.y} : {}),
+                  ...(end.y !== undefined ? {endY: end.y} : {}),
+                  ...(pre !== undefined ? {pre} : {}),
                 });
               }
             }

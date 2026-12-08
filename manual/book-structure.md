@@ -125,7 +125,9 @@ Rules:
   One that would cross into the next spread starts on the next left page
   instead.
 - After each move the plugin compiles again, because a moved passage can push
-  a later one across a page; it stops when nothing new crosses, after at most
+  a later one across a page — or make a later move unnecessary: a passage
+  that now fits its spread without its move is put back, so no right-hand
+  page stays empty before it. It stops when nothing changes, after at most
   5 extra compiles. A passage still not placed then warns `KEEP_NOT_SETTLED`
   and may be split.
 - A passage taller than one page (or one spread) cannot be kept: the export

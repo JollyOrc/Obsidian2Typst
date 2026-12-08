@@ -14,7 +14,7 @@ import {
   withFitHints,
   withKeepDropped,
   withKeepBreakBefore,
-  keepTooLongLines,
+  keepPass,
   keepTooLongWarning,
   keepNotSettledWarning,
   keepRecompileFailedWarning,
@@ -22,6 +22,7 @@ import {
   type CompileRequest,
   type CompileResult,
   type FitStep,
+  type KeepPassState,
   type RetryScore,
 } from '../core/compile';
 import type {AssetUse} from '../core/assets';
@@ -266,54 +267,52 @@ export async function runExport(
         host.notice(failedNotice(result.error));
         return {failed: true};
       }
-      // US-052 AC-4, AC-5, US-053 AC-7: the keep passes. A region crossing a
-      // spread boundary `floor(p / 2)` (facing pages) gets a forced break to
-      // the next left page; one still crossing after its break is too long:
-      // KEEP_TOO_LONG, break removed, keep rule dropped. Without facing pages
-      // a region over one page is dropped at once. Regions shifted across a
-      // boundary by an earlier pass get the same in the next pass, until
-      // nothing new crosses, at most KEEP_PASS_LIMIT re-compiles; what still
-      // newly crosses then warns KEEP_NOT_SETTLED. A failed re-compile keeps
+      // US-052 AC-4, AC-5, US-053 AC-7, AC-7b: the keep passes, decided by
+      // `keepPass` (core, SCAR-031). A region crossing a spread boundary
+      // `floor(p / 2)` (facing pages) gets a forced break to the next left
+      // page; one still crossing after its break is too long: KEEP_TOO_LONG,
+      // break removed, keep rule dropped. Without facing pages a region over
+      // one page is dropped at once. AC-7b (#235): a break that an earlier
+      // change made unneeded is taken out (one change per stretch); a region
+      // that then crosses again gets it back for good. Passes repeat until
+      // nothing changes, at most KEEP_PASS_LIMIT re-compiles; what still
+      // newly crosses then warns KEEP_NOT_SETTLED, an unneeded break left in
+      // place gives no warning (owner, 2026-12-08). A failed re-compile keeps
       // the previous result and warns KEEP_RECOMPILE_FAILED (rule 8). Each
       // pass is written from the settled source, whose keep lines are still
       // the empty placeholders; the written .typ is the last pass (AC-16).
       const facingPages = options.facingPages === true;
       const keepWarnings: Warning[] = [];
       const base = doneSource;
-      const breaks: number[] = [];
-      const dropped: number[] = [];
+      let keep: KeepPassState = {
+        breaks: [],
+        dropped: [],
+        removed: [],
+        pinned: [],
+      };
       for (let pass = 0; ; pass++) {
-        const crossing = keepTooLongLines(
-          result.keepSpans ?? [],
-          facingPages,
-        ).filter((line) => !dropped.includes(line));
-        const tooLong = facingPages
-          ? crossing.filter((line) => breaks.includes(line))
-          : crossing;
-        const fresh = facingPages
-          ? crossing.filter((line) => !breaks.includes(line))
-          : [];
-        if (tooLong.length === 0 && fresh.length === 0) break;
-        for (const line of tooLong) {
+        const step = keepPass(result.keepSpans ?? [], keep, facingPages);
+        for (const line of step.tooLong) {
           keepWarnings.push(keepTooLongWarning(line));
-          dropped.push(line);
-          const at = breaks.indexOf(line);
-          if (at >= 0) breaks.splice(at, 1);
+        }
+        if (
+          step.tooLong.length === 0 &&
+          step.added.length === 0 &&
+          step.taken.length === 0
+        ) {
+          break;
         }
         if (pass >= KEEP_PASS_LIMIT) {
-          for (const line of fresh) {
+          for (const line of step.added) {
             keepWarnings.push(keepNotSettledWarning(line));
           }
           break;
         }
-        breaks.push(...fresh);
+        keep = step.state;
         progress?.step({kind: 'compile', n: 0, limit: 0});
         const next = withKeepDropped(
-          withKeepBreakBefore(
-            base,
-            [...breaks].sort((x, y) => x - y),
-          ),
-          [...dropped].sort((x, y) => x - y),
+          withKeepBreakBefore(base, keep.breaks),
+          keep.dropped,
         );
         const recompiled = await compile({
           file: names.typ,
