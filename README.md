@@ -1,5 +1,10 @@
 # Obsidian2Typst
 
+> [!WARNING]
+> **Abandoned (2026-12-12).** This plugin is no longer developed. It has been merged, together with
+> its sibling plugins, into **[RPG Publisher](https://github.com/JollyOrc/rpg-publisher)**: please use
+> that plugin and report issues there. This repository stays online for reference only.
+
 An Obsidian plugin that converts a single Markdown file (with its linked image
 assets) into a valid [Typst](https://typst.app) file, ready to be compiled into
 a print-ready PDF.
